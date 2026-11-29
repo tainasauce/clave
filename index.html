@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Cifras do ministério de louvor, com troca de tom, repertório dos cultos e modo ao vivo.">
 <meta name="theme-color" content="#16171c">
-<meta name="clave-build" content="2026-11-28b">
+<meta name="clave-build" content="2026-11-29b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -706,6 +706,28 @@ body.stage .titlebox .sharebtn{display:none}
 .swshare{background:#3f8f6b}
 /* PC: reserva o lugar da barra de rolagem, pra barra de baixo não pular de lado ao trocar de aba */
 html{scrollbar-gutter:stable}
+/* votação nas sugestões */
+.vav{display:flex;margin-top:5px;flex:0 0 auto}.vav i{width:22px;height:22px;border-radius:50%;margin-left:-6px;border:2px solid var(--soft);background:var(--tint);color:var(--honey);display:grid;place-items:center;font:800 10px var(--f-body);font-style:normal;overflow:hidden;flex:0 0 auto}
+.vav i:first-child{margin-left:0}.vav i img{width:100%;height:100%;object-fit:cover}.vav i.mais{font-size:9px}
+.vav i{border-color:var(--soft);background:color-mix(in srgb,var(--accent) 22%,var(--raise))}
+/* sugestão em uma linha (opção A): tom junto do nome, coração com número, fotinhas de quem votou */
+.suglist li{flex-wrap:nowrap}
+.suglist .stt{display:flex;align-items:baseline;gap:6px;min-width:0}.suglist .stt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.suglist .sk2{font-style:normal;font-weight:800;font-size:14px;color:var(--honey);flex:0 0 auto}
+.suglist .vav{display:flex;align-items:center;margin-top:3px}.suglist .vav i{width:20px;height:20px;font-size:9px}
+.suglist .vav .vn{margin-left:6px;font-size:11px;font-weight:800;color:var(--muted)}
+.icon.votar{position:relative;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);display:grid;place-items:center}
+.icon.votar svg{width:19px;height:19px}
+.icon.votar.on{background:var(--grad,var(--accent));background-origin:border-box;border-color:transparent;color:#fff}
+.vbadge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;padding:0 4px;background:var(--honey);color:#16171c;font:800 11px/18px var(--f-body);text-align:center}
+.icon.votar:active{transform:scale(.9)}
+.votou{font-style:normal;color:var(--live);font-weight:800;font-size:12px;margin-top:2px}
+.voo{position:fixed;left:0;top:0;z-index:90;width:34px;height:34px;margin:-17px 0 0 -17px;color:var(--accent);pointer-events:none;filter:drop-shadow(0 0 10px var(--accent)) drop-shadow(0 0 22px var(--accent))}
+.voo svg{width:100%;height:100%}
+.faisca{position:fixed;left:0;top:0;z-index:90;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--grad,var(--accent));pointer-events:none;box-shadow:0 0 8px var(--accent)}
+@keyframes entrouGlow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 70%,transparent)}40%{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 35%,transparent),0 0 26px color-mix(in srgb,var(--accent) 50%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+.item.entrou{animation:entrouGlow 1.5s ease-out;border-radius:14px}
+html.claro.acc-claro .icon.votar.on{color:#17181d}
 </style>
 </head>
 <body>
@@ -1062,7 +1084,7 @@ const db={
 function clean(o){return JSON.parse(JSON.stringify(o))}
 function demoSave(){if(B.mode==='demo')store.set('cifras:demo',{songs:Object.fromEntries(S.songs),cultos:Object.fromEntries(S.cultos)})}
 function demoSeed(){
-  S.sug=store.get('cifras:demo-sug',[]);
+  S.sug=store.get('cifras:demo-sug',[]);S.votos=store.get('cifras:demo-votos',[]);S.nMembros=store.get('cifras:demo-nmembros',8);
   const d=store.get('cifras:demo',null);if(d){S.songs=new Map(Object.entries(d.songs||{}));S.cultos=new Map(Object.entries(d.cultos||{}));return}
   S.songs=new Map([
     ['exemplo-rocha',{title:'Rocha da Manhã (exemplo)',artist:'Exemplo',key:'C',bpm:72,content:'[Intro] C  G/B  Am  F\n\n[Verso]\n[C]Quando o dia ama[G/B]nhece\n[Am]Eu levanto meus [F]olhos\n[C]Teu amor me sus[G]tenta, Se[Am]nhor  [F]\n\n[Refrão]\n[F]Rocha da ma[G]nhã és [C]Tu  [Am]\n[F]Firme quando [G]tudo [C]passa',notes:'',updatedAt:Date.now()}],
@@ -1088,7 +1110,9 @@ function subscribe(){
   B.unsubs.push(ff.onSnapshot(ff.collection(fs,'songs'),s=>{S.songs=new Map(s.docs.map(d=>[d.id,d.data()]));ok();onData()},fail));
   B.unsubs.push(ff.onSnapshot(ff.collection(fs,'cultos'),s=>{S.cultos=new Map(s.docs.map(d=>[d.id,d.data()]));ok();onData()},fail));
   if(S.uid)B.unsubs.push(ff.onSnapshot(ff.doc(fs,'favs',S.uid),s=>{if(s.metadata.hasPendingWrites)return;if(s.exists()&&s.data().visual)temaDaConta(s.data().visual);if(s.exists()&&Array.isArray(s.data().capoOff)){S.capoOff=new Set(s.data().capoOff);for(const id of S.capoOff)store.set('cifras:capohide:'+id,true)}const ids=s.exists()?(s.data().ids||[]):store.get(favKey(),[]);S.favs=new Set(ids);store.set(favKey(),ids);if(S.view==='songs')renderList()},()=>{}));
-  B.unsubs.push(ff.onSnapshot(ff.collection(fs,'sugestoes'),s=>{S.sug=s.docs.map(d=>({id:d.id,...d.data()}));sugMudou()},()=>{}));
+  B.unsubs.push(ff.onSnapshot(ff.collection(fs,'sugestoes'),s=>{S.sug=s.docs.map(d=>({id:d.id,...d.data()}));sugMudou();checarVotos()},()=>{}));
+  B.unsubs.push(ff.onSnapshot(ff.collection(fs,'votos'),s=>{S.votos=s.docs.map(d=>({id:d.id,...d.data()}));sugMudou();checarVotos()},()=>{}));
+  B.unsubs.push(ff.onSnapshot(ff.doc(fs,'config','clave'),s=>{if(s.exists()&&s.data().membros)S.nMembros=s.data().membros},()=>{}));
   B.unsubs.push(ff.onSnapshot(ff.collection(fs,'fotos'),s=>{S.fotos=Object.fromEntries(s.docs.map(d=>[d.id,d.data().img||'']));fotosMudaram()},()=>{}));
   B.unsubs.push(ff.onSnapshot(ff.doc(fs,'live','atual'),s=>{
     const prev=S.live;S.live=s.exists()?s.data():null;
@@ -1101,7 +1125,7 @@ function subscribePeople(){
   unsubPeople();
   const ff=B.ff,fs=B.fs;
   B.peopleUnsubs.push(ff.onSnapshot(ff.collection(fs,'pedidos'),s=>{S.pedidos=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.at||0)-(b.at||0));render()},()=>{}));
-  B.peopleUnsubs.push(ff.onSnapshot(ff.collection(fs,'membros'),s=>{S.membros=s.docs.map(d=>({id:d.id,...d.data()}));if(S.sheet==='pessoas')renderOverlay()},()=>{}));
+  B.peopleUnsubs.push(ff.onSnapshot(ff.collection(fs,'membros'),s=>{S.membros=s.docs.map(d=>({id:d.id,...d.data()}));{const n=S.membros.filter(m=>['leitor','editor','mod2','dev'].includes(m.papel)).length;if(n&&n!==S.nMembros){S.nMembros=n;ff.setDoc(ff.doc(fs,'config','clave'),{membros:n,at:Date.now()},{merge:true}).catch(()=>{})}}if(S.sheet==='pessoas')renderOverlay()},()=>{}));
 }
 function watchUser(u){
   (B.userUnsubs||[]).forEach(x=>{try{x()}catch{}});B.userUnsubs=[];
@@ -1407,7 +1431,10 @@ function render(){
   const sb0=$('.sheetbox'),keep=sb0&&S.view==='song'&&S.song&&S.song.id===S.lastSong?sb0.scrollTop:0;
   document.body.classList.toggle('songmode',S.view==='song');document.body.classList.toggle('editview',S.view==='edit');
   const vkey=S.view+'|'+(S.view==='song'&&S.song?S.song.id:S.view==='culto'?S.cultoId||'':'')+'|'+(S.view==='edit'?(S.edit&&S.edit.id)||'novo':'');
+  const heartR={};if(S.view==='culto')document.querySelectorAll('[data-act=votar]').forEach(b=>heartR[b.dataset.id]=b.getBoundingClientRect());
   $('#app').innerHTML=notesHTML()+v();
+  if(S.view==='culto'&&S.cultoId){const c=S.cultos.get(S.cultoId),vot=new Set((c&&c.votados)||[]);S.votVistos=S.votVistos||{};const prev=S.votVistos[S.cultoId];
+    if(prev&&vkey===S.lastVkey)for(const id of vot)if(!prev.has(id))setTimeout(()=>voarCoracao(heartR[id],id),60);S.votVistos[S.cultoId]=vot}
   if(vkey!==S.lastVkey){const a=$('#app');a.classList.remove('enter');void a.offsetWidth;a.classList.add('enter');clearTimeout(S.enterT);S.enterT=setTimeout(()=>a.classList.remove('enter'),700);S.lastVkey=vkey}
   S.lastSong=S.view==='song'&&S.song?S.song.id:null;
   const sb1=$('.sheetbox');if(sb1&&keep) sb1.scrollTop=keep;
@@ -1980,6 +2007,33 @@ function viewCultos(){
 function dateboxIn(c,d){return c&&c.showDate?`<b>${d.day}</b><span>${d.mon}</span>`:`<b class="pray" aria-label="Culto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 8.5h10"/></svg></b>`}
 /* ===== Sugestões de músicas: cada pessoa sugere 1 por culto ===== */
 function sugDo(cid){return (S.sug||[]).filter(x=>x.cultoId===cid).sort((a,b)=>(a.at||0)-(b.at||0))}
+/* ===== Votação nas sugestões: com a maioria, a música entra no culto ===== */
+function votosPrecisos(){const n=S.nMembros||0;return n?Math.floor(n/2)+1:3}
+function votosDe(cid,songId){return (S.votos||[]).filter(v=>v.cultoId===cid&&v.songId===songId).sort((a,b)=>(a.at||0)-(b.at||0))}
+async function votar(songId){const cid=S.cultoId,uid=S.uid||'eu';if(!cid)return;const id=cid+'_'+uid;const ja=(S.votos||[]).some(v=>v.id===id&&v.songId===songId);
+  if(ja){S.votos=S.votos.filter(v=>v.id!==id);if(B.mode==='fb')guard(fire(B.ff.deleteDoc(B.ff.doc(B.fs,'votos',id))),'Não consegui tirar o voto');else store.set('cifras:demo-votos',S.votos)}
+  else{const d={cultoId:cid,songId,uid,nome:primeiroNome(),at:Date.now()};S.votos=[...(S.votos||[]).filter(v=>v.id!==id),{id,...d}];if(B.mode==='fb')guard(fire(B.ff.setDoc(B.ff.doc(B.fs,'votos',id),d)),'Não consegui votar');else store.set('cifras:demo-votos',S.votos)}
+  sugMudou();checarVotos()}
+/* quem pode mexer no culto põe a música quando a votação chega na maioria (uma vez só; se tirarem depois, não volta) */
+let votoChecando=false;
+async function checarVotos(){if(!S.canWrite||votoChecando)return;votoChecando=true;try{const precisa=votosPrecisos(),hoje=todayStr();
+  for(const [cid,c] of S.cultos){if(c.date&&c.date<hoje)continue;const feitos=new Set(c.votados||[]),inC=new Set((c.items||[]).map(i=>i.songId));const novos=[];
+    for(const x of sugDo(cid)){if(feitos.has(x.songId)||novos.some(n=>n.songId===x.songId)||!S.songs.get(x.songId))continue;if(votosDe(cid,x.songId).length>=precisa)novos.push(x)}
+    if(!novos.length)continue;const cur=S.cultos.get(cid)||c;
+    await db.setCulto(cid,{...cur,items:[...(cur.items||[]),...novos.filter(x=>!inC.has(x.songId)).map(x=>({songId:x.songId,key:x.key}))],votados:[...feitos,...novos.map(x=>x.songId)],updatedAt:Date.now()});
+    if(cid===S.cultoId)toast(novos.length>1?'Músicas votadas entraram no culto':'A mais votada entrou no culto')}}
+  catch(e){console.warn('votos',e)}finally{votoChecando=false}}
+/* animação: o coração sobe com uma aura até a lista do culto, explode e a música fica marcada */
+function voarCoracao(from,songId){const alvo=[...document.querySelectorAll('.items .item')].filter(li=>li.dataset.song===songId).pop();if(!alvo)return;
+  const reduz=matchMedia('(prefers-reduced-motion:reduce)').matches,brilho=()=>{alvo.classList.remove('entrou');void alvo.offsetWidth;alvo.classList.add('entrou');setTimeout(()=>alvo.classList.remove('entrou'),1600)};
+  if(reduz||!from||!from.width){brilho();return}
+  const t=alvo.getBoundingClientRect(),x0=from.left+from.width/2,y0=from.top+from.height/2,x1=t.left+Math.min(60,t.width/2),y1=t.top+t.height/2;
+  const h=document.createElement('div');h.className='voo';h.innerHTML=ic('heart','i fill');document.body.appendChild(h);
+  const mx=(x0+x1)/2-60,my=Math.min(y0,y1)-80;
+  const an=h.animate([{transform:`translate(${x0}px,${y0}px) scale(.8)`,opacity:1},{transform:`translate(${mx}px,${my}px) scale(1.5)`,opacity:1,offset:.5},{transform:`translate(${x1}px,${y1}px) scale(1)`,opacity:1}],{duration:950,easing:'cubic-bezier(.45,0,.25,1)',fill:'forwards'});
+  an.onfinish=()=>{h.remove();for(let i=0;i<12;i++){const p=document.createElement('i');p.className='faisca';document.body.appendChild(p);const a=i/12*Math.PI*2,r=34+Math.random()*22;
+      p.animate([{transform:`translate(${x1}px,${y1}px) scale(1)`,opacity:1},{transform:`translate(${x1+Math.cos(a)*r}px,${y1+Math.sin(a)*r}px) scale(.3)`,opacity:0}],{duration:560,easing:'cubic-bezier(.2,.8,.3,1)'}).onfinish=()=>p.remove()}
+    brilho()}}
 function sugMudou(){if(S.view==='culto'){const a=document.activeElement;if(a&&a.matches&&a.matches('input,textarea,select'))return;const y=scrollY;render();scrollTo(0,y)}}
 function primeiroNome(){const n=(S.member&&S.member.nome)||S.email||'Alguém';return String(n).trim().split(/[\s@]+/)[0]}
 async function sugerir(songId){const s=S.songs.get(songId);if(!s||!S.cultoId)return;
@@ -1992,9 +2046,11 @@ async function tirarSug(id){S.sug=(S.sug||[]).filter(x=>x.id!==id);
 function sugHTML(c){const L=sugDo(S.cultoId),open=S.sugOpen!==false,minha=L.find(x=>x.uid===(S.uid||'eu'));const inC=new Set((c.items||[]).map(i=>i.songId));
   return `<div class="sug"><button class="sughead" data-act="sug-toggle" aria-expanded="${open}"><span>${ic('bulb')} Sugestões de músicas${L.length?` <i class="cnt">${L.length}</i>`:''}</span>${ic(open?'up':'down')}</button>
   ${open?`<div class="sugbody">${L.length?`<ul class="suglist">${L.map(x=>{const s=S.songs.get(x.songId);const f=fotoDe(x.uid);const meu=x.uid===(S.uid||'eu');
-    return `<li><span class="sava">${f?`<img src="${f}" alt="">`:esc(String(x.nome||'?').charAt(0).toUpperCase())}</span>
-      <div class="sm"><span class="who">${esc(x.nome||'Alguém')}</span><b>${esc(s?s.title:'(música removida)')}</b><span class="muted">${esc(s?s.artist||'':'')}</span></div>
-      <span class="keyb sk">${esc(x.key||(s&&s.key)||'')}</span>
+    const V=s?votosDe(S.cultoId,x.songId):[],pr=votosPrecisos(),eu=V.some(v=>v.uid===(S.uid||'eu')),entrou=(c.votados||[]).includes(x.songId)&&inC.has(x.songId);
+    return `<li data-sug="${esc(x.songId)}"><span class="sava">${f?`<img src="${f}" alt="">`:esc(String(x.nome||'?').charAt(0).toUpperCase())}</span>
+      <div class="sm"><span class="who">${esc(x.nome||'Alguém')}</span><b class="stt"><span>${esc(s?s.title:'(música removida)')}</span><i class="sk2">${esc(x.key||(s&&s.key)||'')}</i></b>
+      ${entrou?'<em class="votou">entrou no culto</em>':V.length?`<span class="vav">${V.slice(0,6).map(v=>{const f2=fotoDe(v.uid);return `<i title="${esc(v.nome||'')}">${f2?`<img src="${f2}" alt="">`:esc(String(v.nome||'?').charAt(0).toUpperCase())}</i>`}).join('')}${V.length>6?`<i class="mais">+${V.length-6}</i>`:''}<small class="vn">${V.length} de ${pr}</small></span>`:`<span class="muted">${esc(s?s.artist||'':'')}</span>`}</div>
+      ${s&&!entrou?`<button class="icon votar${eu?' on':''}" data-act="votar" data-id="${esc(x.songId)}" aria-pressed="${eu}" aria-label="${eu?'Tirar meu voto':'Votar'} em ${esc(s.title)}" title="${eu?'Tirar meu voto':'Votar'}">${ic('heart',eu?'i fill':'i')}${V.length?`<b class="vbadge">${V.length}</b>`:''}</button>`:''}
       ${S.canWrite&&s?(inC.has(x.songId)?`<span class="icon ok" aria-label="Já está no culto">${ic('check')}</span>`:`<button class="icon" data-act="sug-usar" data-id="${esc(x.id)}" aria-label="Pôr ${esc(s.title)} no culto">${ic('plus')}</button>`):''}
       ${meu||S.canWrite?`<button class="icon" data-act="sug-tirar" data-id="${esc(x.id)}" aria-label="Tirar a sugestão">${ic('x')}</button>`:''}</li>`}).join('')}</ul>`
     :'<p class="muted" style="margin:4px 2px 10px">Ninguém sugeriu ainda. Cada pessoa pode sugerir uma música.</p>'}
@@ -2075,7 +2131,7 @@ function viewCulto(){
   ${items.length?`<div style="margin-bottom:16px">${mineLive?`<button class="btn" data-act="live-stop" style="width:100%">Encerrar ao vivo</button>`:`<button class="btn live" data-act="live-start" style="width:100%">● Conduzir ao vivo</button>`}</div>`:''}
   <div class="toolrow"><span class="eyebrow">${items.length} ${items.length===1?'música':'músicas'}</span>${w&&items.length?`<button class="btn ghost" data-act="organize" style="padding:6px 10px">${S.organize?ic('check')+' Pronto':'Organizar'}</button>`:''}</div>
   ${items.length?`<ol class="items">${items.map((it,i)=>{const s=S.songs.get(it.songId);const mi=s?parseKey(s.key).minor:false;
-    return `<li class="item${isLive&&S.live.index===i?' now':''}"><span class="n">${i+1}</span>
+    return `<li class="item${isLive&&S.live.index===i?' now':''}" data-song="${esc(it.songId)}"><span class="n">${i+1}</span>
       <button class="t" data-act="open-item" data-i="${i}"><b>${esc(s?s.title:'(música removida)')}</b><span>${esc(s?s.artist:'')}</span></button>
       ${S.organize?`<button class="icon" data-act="move" data-i="${i}" data-d="-1" aria-label="Subir" ${i===0?'disabled':''}>${ic('up')}</button>
         <button class="icon" data-act="move" data-i="${i}" data-d="1" aria-label="Descer" ${i===items.length-1?'disabled':''}>${ic('down')}</button>
@@ -2661,6 +2717,7 @@ document.addEventListener('click',async ev=>{
     case 'sug-add': sugerir(b.dataset.id);break;
     case 'sug-toggle': S.sugOpen=!(S.sugOpen!==false);render();break;
     case 'sug-tirar': tirarSug(b.dataset.id);break;
+    case 'votar': votar(b.dataset.id);break;
     case 'sug-usar':{const x=(S.sug||[]).find(y=>y.id===b.dataset.id);const c=S.cultos.get(S.cultoId);if(!x||!c)break;
       await guard(db.setCulto(S.cultoId,{...c,items:[...(c.items||[]),{songId:x.songId,key:x.key}],updatedAt:Date.now()}));toast('Música posta no culto');break}
     case 'add-item':{const c=S.cultos.get(S.cultoId);const s=S.songs.get(b.dataset.id);
