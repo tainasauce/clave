@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Cifras do ministério de louvor, com troca de tom, repertório dos cultos e modo ao vivo.">
 <meta name="theme-color" content="#16171c">
-<meta name="clave-build" content="2026-11-30a">
+<meta name="clave-build" content="2026-11-30b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -706,6 +706,10 @@ html.claro.acc-claro :is(.btn.primary,.fab,.chip2[aria-pressed="true"],.favtog[a
 .titlebox{position:relative}
 .titlebox .sharebtn{position:absolute;right:0;top:-6px;opacity:.75}
 .titlebox .sharebtn:hover{opacity:1}
+.titlebox .editbtn{right:48px}
+.titlebox.comedit h1::before{content:'';float:right;width:92px;height:30px;margin-top:-8px}
+.titlebox .tbfl{float:left;width:92px;height:30px;margin-top:-8px}
+@media(min-width:700px){.titlebox.comedit h1::before,.titlebox .tbfl{display:none}}
 body.stage .titlebox .sharebtn{display:none}
 .pubbrand{display:flex;align-items:center;gap:8px;font:800 15px var(--f-display);color:var(--muted);margin:0 0 10px}
 .pubbrand .pl{width:26px;height:26px;display:inline-block}.pubbrand .pl svg{width:100%;height:100%}
@@ -1634,9 +1638,9 @@ function viewSong(){
   const meta=[s.artist,S.target!==o.idx?'original em '+s.key:'',cul?(S.ctx.index+1)+'ª do culto':''].filter(Boolean).map(esc).join(' · ');
   return `<button class="back" data-act="back">${ic('left')} ${cul?esc(cul.name):'Músicas'}</button>
   ${open&&top?ctlCard():''}
-  <div class="titlebox"><button class="icon sharebtn" data-act="share-song" aria-label="Compartilhar cifra" title="Compartilhar">${ic('share')}</button>
+  <div class="titlebox${S.canWrite?' comedit':''}"><button class="icon sharebtn" data-act="share-song" aria-label="Compartilhar cifra" title="Compartilhar">${ic('share')}</button>${S.canWrite?`<button class="icon sharebtn editbtn" data-act="edit-song" aria-label="Editar cifra" title="Editar">${ic('edit')}</button>`:''}
     ${!open?`<button id="keybig" class="kbig solo" data-act="ctl-toggle" aria-label="Tom ${keyName(S.target,o.minor)}, toque para mostrar os controles">${keyName(S.target,o.minor)}</button>`:''}
-    <h1>${esc(s.title)}</h1>${meta?`<p>${meta}</p>`:''}
+    <h1>${S.canWrite?'<i class="tbfl" aria-hidden="true"></i>':''}${esc(s.title)}</h1>${meta?`<p>${meta}</p>`:''}
     ${!open?`<button class="ctl-tog solo" data-act="ctl-toggle" aria-expanded="false" aria-label="Mostrar controles">${ic('down')}</button>`:''}
   </div>
   ${capoBanner(s,o)}
