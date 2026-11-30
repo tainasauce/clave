@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Cifras do ministério de louvor, com troca de tom, repertório dos cultos e modo ao vivo.">
 <meta name="theme-color" content="#16171c">
-<meta name="clave-build" content="2026-11-29b">
+<meta name="clave-build" content="2026-11-29c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1112,7 +1112,7 @@ function subscribe(){
   if(S.uid)B.unsubs.push(ff.onSnapshot(ff.doc(fs,'favs',S.uid),s=>{if(s.metadata.hasPendingWrites)return;if(s.exists()&&s.data().visual)temaDaConta(s.data().visual);if(s.exists()&&Array.isArray(s.data().capoOff)){S.capoOff=new Set(s.data().capoOff);for(const id of S.capoOff)store.set('cifras:capohide:'+id,true)}const ids=s.exists()?(s.data().ids||[]):store.get(favKey(),[]);S.favs=new Set(ids);store.set(favKey(),ids);if(S.view==='songs')renderList()},()=>{}));
   B.unsubs.push(ff.onSnapshot(ff.collection(fs,'sugestoes'),s=>{S.sug=s.docs.map(d=>({id:d.id,...d.data()}));sugMudou();checarVotos()},()=>{}));
   B.unsubs.push(ff.onSnapshot(ff.collection(fs,'votos'),s=>{S.votos=s.docs.map(d=>({id:d.id,...d.data()}));sugMudou();checarVotos()},()=>{}));
-  B.unsubs.push(ff.onSnapshot(ff.doc(fs,'config','clave'),s=>{if(s.exists()&&s.data().membros)S.nMembros=s.data().membros},()=>{}));
+  B.unsubs.push(ff.onSnapshot(ff.doc(fs,'config','clave'),s=>{if(s.exists()&&s.data().membros)S.nMembros=s.data().membros;S.votoTeste=s.exists()?s.data().teste||null:null;sugMudou()},()=>{}));
   B.unsubs.push(ff.onSnapshot(ff.collection(fs,'fotos'),s=>{S.fotos=Object.fromEntries(s.docs.map(d=>[d.id,d.data().img||'']));fotosMudaram()},()=>{}));
   B.unsubs.push(ff.onSnapshot(ff.doc(fs,'live','atual'),s=>{
     const prev=S.live;S.live=s.exists()?s.data():null;
@@ -2008,7 +2008,7 @@ function dateboxIn(c,d){return c&&c.showDate?`<b>${d.day}</b><span>${d.mon}</spa
 /* ===== Sugestões de músicas: cada pessoa sugere 1 por culto ===== */
 function sugDo(cid){return (S.sug||[]).filter(x=>x.cultoId===cid).sort((a,b)=>(a.at||0)-(b.at||0))}
 /* ===== Votação nas sugestões: com a maioria, a música entra no culto ===== */
-function votosPrecisos(){const n=S.nMembros||0;return n?Math.floor(n/2)+1:3}
+function votosPrecisos(){const t=S.votoTeste;if(t&&t.n>=1&&Date.now()<(t.ate||0))return t.n;const n=S.nMembros||0;return n?Math.floor(n/2)+1:3}
 function votosDe(cid,songId){return (S.votos||[]).filter(v=>v.cultoId===cid&&v.songId===songId).sort((a,b)=>(a.at||0)-(b.at||0))}
 async function votar(songId){const cid=S.cultoId,uid=S.uid||'eu';if(!cid)return;const id=cid+'_'+uid;const ja=(S.votos||[]).some(v=>v.id===id&&v.songId===songId);
   if(ja){S.votos=S.votos.filter(v=>v.id!==id);if(B.mode==='fb')guard(fire(B.ff.deleteDoc(B.ff.doc(B.fs,'votos',id))),'Não consegui tirar o voto');else store.set('cifras:demo-votos',S.votos)}
