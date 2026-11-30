@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Cifras do ministério de louvor, com troca de tom, repertório dos cultos e modo ao vivo.">
 <meta name="theme-color" content="#16171c">
-<meta name="clave-build" content="2026-11-29f">
+<meta name="clave-build" content="2026-11-29g">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -802,6 +802,17 @@ function spellChord(t,spell){
   let out=root+m[3];
   if(m[4]){const bpc=mod(IDX[m[4]+m[5]]);out+='/'+(smart?bassByRoot(bpc,root,spell):spell[bpc])}
   return out;
+}
+/* passa a cifra inteira pra outro tom (acordes no meio da letra, linhas de acordes e partes tipo Intro: G D) */
+function transposeText(text,shift,idx,minor){
+  const old=P.acc;P.acc='auto';
+  try{const sp=keySpell(idx,minor),fix=c=>transChord(c,shift,sp);
+    const toks=s=>s.replace(/\S+/g,tk=>{const [a,core,b]=splitTok(tk);return parseChord(core)?a+fix(core)+b:tk});
+    return String(text||'').split('\n').map(line=>{const c=classify(line);
+      if(c.type==='chords')return toks(line);
+      if(c.type==='section'&&c.rest&&isChordLine(c.rest)){const i=line.lastIndexOf(c.rest);return line.slice(0,i)+toks(c.rest)}
+      return line.replace(/\[([^\]\n]+)\]/g,(m,x)=>parseChord(x.trim())?'['+fix(x.trim())+']':m)}).join('\n');
+  }finally{P.acc=old}
 }
 /* reescreve os acordes da cifra na grafia certa do tom, para salvar (G#9 em Ab vira Ab9). Notas não mudam. */
 function respellText(text,idx,minor){
@@ -1958,7 +1969,7 @@ function viewEdit(){
       <label class="f" for="f-artist">Artista ou ministério<input type="text" id="f-artist" value="${esc(e.artist)}" placeholder="Ex.: Eli Soares"></label>
     </div>
     <div class="grid2">
-      <label class="f" for="f-root">Tom da cifra<span class="keypick"><select id="f-root">${rootOpts}</select><select id="f-minor" aria-label="Maior ou menor"><option value="">maior</option><option value="m"${o.minor?' selected':''}>menor</option></select></span></label>
+      <label class="f" for="f-root">Tom da cifra<span class="keypick"><select id="f-root" data-prev="${o.idx}">${rootOpts}</select><select id="f-minor" aria-label="Maior ou menor"><option value="">maior</option><option value="m"${o.minor?' selected':''}>menor</option></select></span></label>
     </div>
     ${S.restored?`<p class="note" style="margin:0">Recuperei o rascunho que você não tinha salvado. <button type="button" class="btn ghost" data-act="discard-draft" style="padding:2px 8px">Começar do zero</button></p>`:''}
     <div id="import-status" class="istatus" role="status" aria-live="polite"></div>
@@ -2804,6 +2815,8 @@ document.addEventListener('input',ev=>{
 document.addEventListener('change',ev=>{
   const t=ev.target;
   if(t.id==='c1'||t.id==='c2'){saveP();salvarTemaConta();return}
+  if(t.id==='f-root'){const ta=$('#content'),nv=+t.value,pv=t.dataset.prev!=null?+t.dataset.prev:nv,sh=mod(nv-pv),mi=($('#f-minor')||{}).value==='m';t.dataset.prev=nv;
+    if(ta&&sh&&/\[[^\]]+\]|^\s*\S/m.test(ta.value)){const nova=transposeText(ta.value,sh,nv,mi);if(nova!==ta.value){pushUndo();ta.value=nova;if(S.etab==='acordes'){S.model=toModel(ta.value);renderPlacer()}toast('Acordes passados para '+keyName(nv,mi)+'. Salve para ficar como tom padrão.')}}}
   if(t.id==='f-root'||t.id==='f-minor'){renderPickPanel();saveDraft()}
   else if(t.id==='f-draft') saveDraft();
   else if(t.dataset.act==='item-key'){const c=S.cultos.get(S.cultoId);const items=c.items.map((it,k)=>k===+t.dataset.i?{...it,key:t.value}:it);guard(db.setCulto(S.cultoId,{...c,items,updatedAt:Date.now()}))}
