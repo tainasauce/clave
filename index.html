@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Cifras do ministério de louvor, com troca de tom, repertório dos cultos e modo ao vivo.">
 <meta name="theme-color" content="#16171c">
-<meta name="clave-build" content="2026-11-29g">
+<meta name="clave-build" content="2026-11-30a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -415,6 +415,12 @@ textarea{resize:vertical}
 .pl-line{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:2px;row-gap:2px;margin-bottom:8px}
 .pl-gap{height:10px}
 .pl-sec{font:700 12px var(--f-body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:10px 0 4px}
+.pl-sec.ed{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.pl-sec.ed .pl-slab{margin-right:4px}
+.w.sch{font:600 15px var(--f-mono);color:var(--honey);text-transform:none;letter-spacing:0;padding:4px 8px;min-width:30px;justify-content:center;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--muted) 35%,transparent)}
+.w.sch.add{color:var(--muted);box-shadow:none;border:1px dashed color-mix(in srgb,var(--muted) 60%,transparent)}
+.w.sch.sel{background:var(--tint);box-shadow:inset 0 0 0 2px var(--accent)}
+body.facil .w.sch{padding:7px 10px;font-size:17px}
 .pl-chords{font:600 14px var(--f-mono);color:var(--honey);text-transform:none;letter-spacing:0;white-space:pre-wrap;margin-bottom:6px}
 .w{border:0;background:none;padding:3px 4px;border-radius:8px;display:inline-flex;align-items:flex-end;text-align:left}
 .w:hover{background:var(--tint)}
@@ -2277,7 +2283,10 @@ function renderPlacer(){
     if(L.type==='raw'){
       if(!L.text.trim()) return '<div class="pl-gap"></div>';
       const c=classify(L.text);
-      if(c.type==='section') return `<div class="pl-sec">${esc(c.label)}${c.rest?` <span class="pl-chords">${esc(c.rest)}</span>`:''}</div>`;
+      if(c.type==='section'){const sp=secParts(L.text);
+        if(!sp) return `<div class="pl-sec">${esc(c.label)}${c.rest?` <span class="pl-chords">${esc(c.rest)}</span>`:''}</div>`;
+        const ss=W&&W.li===li&&W.sec;
+        return `<div class="pl-sec ed${ss?' cur':''}"><span class="pl-slab">${esc(c.label)}</span>${sp.toks.map((t,k)=>`<button type="button" class="w sch${ss&&W.ws===k?' sel':''}" data-pl="${li}" data-ws="${k}" data-we="${k}" aria-label="Acorde ${esc(t)} da ${esc(c.label)}"><b>${esc(t)}</b></button>`).join('')}<button type="button" class="w sch add${ss&&W.ws===sp.toks.length?' sel':''}" data-pl="${li}" data-ws="${sp.toks.length}" data-we="${sp.toks.length}" aria-label="Pôr acorde na ${esc(c.label)}"><b>+</b></button></div>`}
       return `<div class="pl-chords">${esc(L.text)}</div>`;
     }
     const len=L.text.length;let html='';
@@ -2298,8 +2307,14 @@ function renderPlacer(){
     return `<div class="pl-line${W&&W.li===li?' cur':''}">${html}</div>`;
   }).join('');
 }
+/* linha de parte (Intro, Refrão...) com acordes: rótulo + lista de acordes editável */
+function secParts(text){const c=classify(text||'');if(c.type!=='section')return null;const rest=(c.rest||'').replace(/\s+$/,'');if(rest.trim()&&!isChordLine(rest))return null;
+  const t=String(text).replace(/\s+$/,'');return{label:c.label,pre:t.slice(0,t.length-rest.length).replace(/\s+$/,''),toks:rest.trim()?rest.trim().split(/\s+/):[]}}
+function setSecToks(li,toks){const L=S.model[li],sp=secParts(L.text);if(!sp)return;L.text=sp.pre+(toks.length?' '+toks.join(' '):'')}
 function selectWord(li,ws,we,keepPos){
   const L=S.model[li];
+  if(L&&L.type==='raw'){S.selW={li,ws,we:ws,pos:ws,sec:true};renderPlacer();renderPickPanel();
+    const b=document.querySelector(`.w[data-pl="${li}"][data-ws="${ws}"]`);if(b)b.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return}
   const first=L.chords.find(c=>c.pos>=ws&&c.pos<Math.max(we,ws+1));
   S.selW={li,ws,we,pos:keepPos!=null?keepPos:(first?first.pos:ws)};
   renderPlacer();renderPickPanel();
@@ -2317,13 +2332,16 @@ function undoPlacer(){if(S.undoFor!==S.edit||!S.undo||!S.undo.length)return;cons
 function nextLine(d){const W=S.selW;const lines=[...document.querySelectorAll('.pl-line')];if(!lines.length)return;
   let i=W?lines.findIndex(l=>l.querySelector(`.w[data-pl="${W.li}"]`)):-1;i=i<0?0:i+d;const L=lines[i];if(!L)return;const b=L.querySelector('.w[data-pl]');if(b)selectWord(+b.dataset.pl,+b.dataset.ws,+b.dataset.we)}
 function setChordAtSel(ch){
-  const W=S.selW;if(!W)return;const L=S.model[W.li];pushUndo();
+  const W=S.selW;if(!W)return;const L=S.model[W.li];
+  if(W.sec){const sp=secParts(L.text);if(!sp)return;pushUndo();const t=sp.toks.slice(),add=W.ws>=t.length;if(add)t.push(ch);else t[W.ws]=ch;setSecToks(W.li,t);if(add)W.ws=W.we=W.pos=t.length;commitModel();renderPlacer();renderPickPanel();return}
+  pushUndo();
   if(W.pos>=L.text.length) L.chords.push({pos:L.text.length,ch});
   else L.chords=L.chords.filter(c=>c.pos!==W.pos).concat({pos:W.pos,ch}).sort((a,b)=>a.pos-b.pos);
   commitModel();renderPlacer();renderPickPanel();
 }
 function removeChordAtSel(){
   const W=S.selW;if(!W)return;const L=S.model[W.li];
+  if(W.sec){const sp=secParts(L.text);if(!sp)return;const t=sp.toks.slice();let i=W.ws<t.length?W.ws:t.length-1;if(i<0)return;pushUndo();t.splice(i,1);setSecToks(W.li,t);W.ws=W.we=W.pos=i;commitModel();renderPlacer();renderPickPanel();return}
   if(!L.chords.some(c=>W.pos>=L.text.length?c.pos>=L.text.length:c.pos===W.pos))return;pushUndo();
   if(W.pos>=L.text.length){const i=L.chords.map(c=>c.pos>=L.text.length).lastIndexOf(true);if(i>=0)L.chords.splice(i,1)}
   else L.chords=L.chords.filter(c=>c.pos!==W.pos);
@@ -2340,16 +2358,18 @@ function renderPickPanel(){
   const d=$('#bottomroot');
   if(S.view!=='edit'||S.etab!=='acordes'||!S.selW){d.innerHTML='';document.body.classList.remove('picking');return}
   document.body.classList.add('picking');
-  const W=S.selW,L=S.model[W.li],word=L.text.slice(W.ws,W.we);
+  const W=S.selW,L=S.model[W.li],sp=W.sec?secParts(L.text):null;if(W.sec&&!sp){S.selW=null;d.innerHTML='';document.body.classList.remove('picking');return}
+  const word=sp?'':L.text.slice(W.ws,W.we);
   const r=+$('#f-root').value,mi=$('#f-minor').value==='m';
-  const cur=L.chords.find(c=>c.pos===W.pos&&W.pos<L.text.length);
+  const cur=sp?(W.ws<sp.toks.length?{ch:sp.toks[W.ws]}:null):L.chords.find(c=>c.pos===W.pos&&W.pos<L.text.length);
+  const onde=sp?(cur?`${esc(sp.label)} · ${W.ws+1}º acorde`:`${esc(sp.label)} · novo acorde`):'';
   const letters=word?[...word].map((ch,k)=>`<button type="button" data-pos="${W.ws+k}" aria-pressed="${W.ws+k===W.pos}">${esc(ch)}</button>`).join(''):'';
   d.innerHTML=`<div class="pick" role="region" aria-label="Escolher acorde"><div class="wrap">
-    ${S.role==='mod2'?`<div class="pk-top pk2">${word?`<div class="letters big" aria-label="Em qual letra o acorde começa">${letters}</div>`:`<div class="pk-word">Fim da linha</div>`}${cur?`<b class="pk-cur">${esc(cur.ch)}</b>`:''}
+    ${S.role==='mod2'?`<div class="pk-top pk2">${word?`<div class="letters big" aria-label="Em qual letra o acorde começa">${letters}</div>`:`<div class="pk-word">${onde||'Fim da linha'}</div>`}${cur?`<b class="pk-cur">${esc(cur.ch)}</b>`:''}
       <button type="button" class="icon" data-act="pk-sprev" aria-label="Letra anterior" title="Letra anterior">${ic('left')}</button>
       <button type="button" class="icon" data-act="pk-snext" aria-label="Próxima letra" title="Próxima letra">${ic('right')}</button>
       <button type="button" class="icon" data-act="pk-close" aria-label="Fechar" title="Fechar">${ic('x')}</button></div>`:`<div class="pk-top"><button type="button" class="icon" data-act="pk-prev" aria-label="Palavra anterior">${ic('left')}</button>
-      <div class="pk-word">${word?`Acorde em <b>${esc(word)}</b>`:'Acorde no fim da linha'}${cur?` · agora: <b class="pk-cur">${esc(cur.ch)}</b>`:''}</div>
+      <div class="pk-word">${word?`Acorde em <b>${esc(word)}</b>`:onde||'Acorde no fim da linha'}${cur?` · agora: <b class="pk-cur">${esc(cur.ch)}</b>`:''}</div>
       <button type="button" class="icon" data-act="pk-next" aria-label="Próxima palavra">${ic('right')}</button>
       <button type="button" class="icon" data-act="pk-close" aria-label="Fechar">${ic('x')}</button></div>
     ${word.length>1?`<div class="letters" aria-label="Em qual letra o acorde começa">${letters}</div>`:''}`}
