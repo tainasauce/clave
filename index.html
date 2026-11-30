@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Cifras do ministério de louvor, com troca de tom, repertório dos cultos e modo ao vivo.">
 <meta name="theme-color" content="#16171c">
-<meta name="clave-build" content="2026-11-29e">
+<meta name="clave-build" content="2026-11-29f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -862,6 +862,9 @@ function classify(line){
   if(!line.trim()) return {type:'blank'};
   const sec=/^\s*\[([^\]]+)\]\s*(.*)$/.exec(line);
   if(sec&&!parseChord(sec[1].trim())) return {type:'section',label:sec[1].trim(),rest:sec[2]};
+  /* nome de parte escrito sem colchetes (Intro, Verso, Pré-refrão, Refrão, Ponte, Final...), sozinho ou seguido só de acordes */
+  const ps=/^\s*\(?\s*((?:intro(?:du[çc][ãa]o)?|intr\.?|verso|estrofe|pr[ée][\s-]*refr[ãa]o|refr[ãa]o|coro|ponte|bridge|final|fim|solo|interl[úu]dio|instrumental|tag|outro|parte\s*\d+|(?:primeira|segunda|terceira)\s+parte)(?:\s*\d+(?!\s*x))?(?:\s*\(?\s*(?:\d+\s*x|x\s*\d+)\s*\)?)?)\s*\)?\s*[:\-–]?\s*(.*)$/i.exec(line);
+  if(ps&&(!ps[2].trim()||isChordLine(ps[2]))) return {type:'section',label:ps[1].trim().replace(/^intr\.?$/i,'Intro').replace(/^./,c=>c.toUpperCase()),rest:ps[2]};
   if(isChordLine(line)) return {type:'chords'};
   const br=[...line.matchAll(/\[([^\]]+)\]/g)];
   if(br.length&&br.every(b=>parseChord(b[1].trim()))) return {type:'inline'};
