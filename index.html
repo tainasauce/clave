@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Cifras do ministério de louvor, com troca de tom, repertório dos cultos e modo ao vivo.">
 <meta name="theme-color" content="#16171c">
-<meta name="clave-build" content="2026-11-29d">
+<meta name="clave-build" content="2026-11-29e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2399,9 +2399,60 @@ function textResult(raw){
   return res;
 }
 async function readDocx(buf){
+  try{const L=await docxGeo(buf);if(L&&L.some(l=>l.text.trim()))return {geo:L}}catch(e){console.warn('docx geo',e)}
   await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js');
   const r=await window.mammoth.extractRawText({arrayBuffer:buf});return docxLines(r.value);
 }
+/* ===== .docx lido direto: posição de cada letra como o Word desenha (fonte, negrito, tamanho, tab),
+   pra o acorde cair na sílaba certa mesmo quando a cifra foi alinhada com espaços em fonte comum ===== */
+const DOCX_CH=" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u00c0\u00c1\u00c2\u00c3\u00c4\u00c5\u00c6\u00c7\u00c8\u00c9\u00ca\u00cb\u00cc\u00cd\u00ce\u00cf\u00d0\u00d1\u00d2\u00d3\u00d4\u00d5\u00d6\u00d7\u00d8\u00d9\u00da\u00db\u00dc\u00dd\u00de\u00df\u00e0\u00e1\u00e2\u00e3\u00e4\u00e5\u00e6\u00e7\u00e8\u00e9\u00ea\u00eb\u00ec\u00ed\u00ee\u00ef\u00f0\u00f1\u00f2\u00f3\u00f4\u00f5\u00f6\u00f7\u00f8\u00f9\u00fa\u00fb\u00fc\u00fd\u00fe\u00ff\u2018\u2019\u201c\u201d\u2013\u2014\u2026\u2022\u00ba\u00aa\u00b0\u00b7";
+const DOCX_W={"arial": "7q7q9vfgfgopij5b9999atg87q997q7qfgfgfgfgfgfgfgfgfgfg7q7qg8g8g8fgs7ijijk2k2ijgzlmk27qdwijfgn5k2lmijlmk2ijgzk2ijq8ijijgz7q7q7qd1fg99fgfgdwfgfg7qfgfg6666dw66n5fgfgfgfg99dw7qfgdwk2dwdwdw9a789ag8ijijijijijijrsk2ijijijij7q7q7q7qk2k2lmlmlmlmlmg8lmk2k2k2k2ijijgzfgfgfgfgfgfgopdwfgfgfgfg7q7q7q7qfgfgfgfgfgfgfgf9gzfgfgfgfgdwfgdw66669999fgrsrs9qa5aab499", "arialB": "7q99d6fgfgopk26m9999atg87q997q7qfgfgfgfgfgfgfgfgfgfg9999g8g8g8gzr3k2k2k2k2ijgzlmk27qfgk2gzn5k2lmijlmk2ijgzk2ijq8ijijgz997q99g8fg99fggzfggzfg99gzgz7q7qfg7qopgzgzgzgzatfg99gzfglmfgfgdwat7satg8k2k2k2k2k2k2rsk2ijijijij7q7q7q7qk2k2lmlmlmlmlmg8lmk2k2k2k2ijijgzfgfgfgfgfgfgopfgfgfgfgfg7q7q7q7qgzgzgzgzgzgzgzf9gzgzgzgzgzfggzfg7q7qdwdwfgrsrs9qa5aab499", "times": "6y99bcdwdwn5lm509999dwfo6y996y7qdwdwdwdwdwdwdwdwdwdw7q7qfofofoccplk2ijijk2gzfgk2k299atk2gzopk2k2fgk2ijfggzk2k2q8k2k2gz997q99d1dw99ccdwccdwcc99dwdw7q7qdw7qlmdwdwdwdw99at7qdwdwk2dwdwccdc5kdcf1k2k2k2k2k2k2opijgzgzgzgz99999999k2k2k2k2k2k2k2fok2k2k2k2k2k2fgdwccccccccccccijcccccccccc7q7q7q7qdwdwdwdwdwdwdwf9dwdwdwdwdwdwdwdw9999ccccdwrsrs9q8m7ob499", "timesB": "6y99ffdwdwrsn57q9999dwfu6y996y7qdwdwdwdwdwdwdwdwdwdw9999fufufudwpuk2ijk2k2ijgzlmlmatdwlmijq8k2lmgzlmk2fgijk2k2rsk2k2ij997q99g5dw99dwfgccfgcc99dwfg7q99fg7qn5fgdwfgfgccat99fgdwk2dwdwccay64ayegk2k2k2k2k2k2rsk2ijijijijatatatatk2k2lmlmlmlmlmfulmk2k2k2k2k2gzfgdwdwdwdwdwdwk2cccccccccc7q7q7q7qdwfgdwdwdwdwdwf9dwfgfgfgfgdwfgdw9999dwdwdwrsrs9q968cb499", "calibri": "6a92b5due3jviy658f8fdudu6y8i70aqe3e3e3e3e3e3e3e3e3e37g7gdududucvoug3f4eth3dkcrhjhb708vegbonrhyieedipf3crdjhufroqefdjd08jaq8jdudu83dbelbreldu8hd3el6d6ncn6dm7elenelel9pav9belckjvc1claz8qcs8qdug3g3g3g3g3g3l7etdkdkdkdk70707070hdhyieieieieieduighuhuhuhudjedendbdbdbdbdbdblhbrdudududu6d6d6d6delelenenenenenduepelelelelclelcl6y6ybmbmdup5j6dubqb69f70", "calibriB": "6a92c6due3k9jl6h8o8odudu768i7fbye3e3e3e3e3e3e3e3e3e37o7odududucvoyguflephidkcrhphj7f97f7broaibisesj2fnd5dri5gfp6fbegda91by91dudu8cdqexbmexdz8sd6ex6u73dc6umlexeyexex9vb39nexd5kpcrd6b19kd79kduguguguguguguljepdkdkdkdk7f7f7f7fhribisisisisisduixi5i5i5i5egesffdqdqdqdqdqdqljbmdzdzdzdz6u6u6u6uexexeyeyeyeyeyduf4exexexexd6exd67676c3c3dup5jrduc3bk9i7g", "cambria": "647yaxh7e2oqj36lamambvfe5p985pdmfefefefefefefefefefe7c7cfefefebqolhbgzfmiefzexgzj3908jhhexmnixi5fsi5h9dsghi0gsplfvfuey9qdm9qfeab7xdkf7c9ffdk8fdqfc7q7eek7jn4fierfgf7biby9efce0lidfe0cnar8sarjshbhbhbhbhbhbo2fmfzfzfzfz90909090ihixi5i5i5i5i5fei5i0i0i0i0fufygtdkdkdkdkdkdkkwc9dkdkdkdk7q7q7q7qeqfierererererfeerfcfcfcfce0f7e06565afafdwrskwcbbwblaf7u", "cambriaB": "649bbqh6f3r4kk6zbcbcclgg6g9d6ge1gggggggggggggggggggg7s7sggggggckpli4i3fxjlg2fbhyk29q9hiyfbniivjbh2jbiee9hrishmqph7gsfqa8e1a8ggab7xevgfd1gler92eggl8q8egg8koqgsftglgfctcra5glerm6elerdbax8waxggi4i4i4i4i4i4ogfxg2g2g2g29q9q9q9qjpivjbjbjbjbjbggjbisisisisgsh5itevevevevevevm2d1erererer8q8q8q8qfwgsftftftftftggftglglglglergfer6j6jb2b2dwrslgcbc4boai7o"};
+const DOCX_IX=(()=>{const m={};[...DOCX_CH].forEach((c,i)=>m[c]=i);return m})();
+const docxDec=s=>{const d='0123456789abcdefghijklmnopqrstuvwxyz',o=[];for(let i=0;i<s.length;i+=2)o.push(d.indexOf(s[i])*36+d.indexOf(s[i+1]));return o};
+const DOCX_T={};for(const k in DOCX_W)DOCX_T[k]=docxDec(DOCX_W[k]);
+function docxFam(name){const n=String(name||'').toLowerCase();
+  if(/courier|consolas|mono|lucida console|menlo|monaco|fixedsys/.test(n))return 'mono';
+  if(/times|liberation serif|tinos|georgia|garamond|book antiqua|palatino/.test(n))return 'times';
+  if(/calibri|carlito|aptos|candara|corbel/.test(n))return 'calibri';
+  if(/cambria|caladea/.test(n))return 'cambria';
+  return 'arial'}
+function docxW(ch,fam,bold,pt){if(fam==='mono')return .6*pt;const t=DOCX_T[fam+(bold?'B':'')]||DOCX_T.arial;
+  let i=DOCX_IX[ch];if(i==null){const b=ch.normalize('NFD').replace(/[\u0300-\u036f]/g,'');i=DOCX_IX[b]}return (i==null?500:t[i])/1000*pt}
+async function unzipText(buf,names){const u=new Uint8Array(buf),dv=new DataView(buf);let e=-1;
+  for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('zip');const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out={};
+  for(let k=0;k<n;k++){if(dv.getUint32(p,true)!==0x02014b50)break;const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+    const name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));p+=46+nl+el+cl;if(!names.includes(name))continue;
+    const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),data=u.subarray(ds,ds+csz);
+    if(meth===0)out[name]=new TextDecoder().decode(data);
+    else if(meth===8){if(typeof DecompressionStream==='undefined')throw new Error('sem DecompressionStream');out[name]=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}}
+  return out}
+async function docxGeo(buf){
+  const F=await unzipText(buf,['word/document.xml','word/styles.xml','word/theme/theme1.xml']);if(!F['word/document.xml'])throw new Error('sem documento');
+  const P=x=>x?new DOMParser().parseFromString(x,'application/xml'):null,doc=P(F['word/document.xml']),sty=P(F['word/styles.xml']),th=P(F['word/theme/theme1.xml']);
+  const kids=(el,ln)=>el?[...el.children].filter(c=>c.localName===ln):[],kid=(el,ln)=>kids(el,ln)[0]||null,att=(el,a)=>{if(!el)return null;for(const x of el.attributes)if(x.localName===a)return x.value;return null};
+  const themeFont={minor:'',major:''};if(th){for(const t of ['minor','major']){const f=[...th.getElementsByTagName('*')].find(e=>e.localName===t+'Font');const l=f&&kid(f,'latin');if(l)themeFont[t]=att(l,'typeface')||''}}
+  const fontOf=rf=>{if(!rf)return null;const a=att(rf,'ascii')||att(rf,'hAnsi');if(a)return a;const t=att(rf,'asciiTheme')||att(rf,'hAnsiTheme');if(t)return /major/i.test(t)?themeFont.major:themeFont.minor;return null};
+  const on=el=>!!el&&!/^(0|false|off)$/i.test(att(el,'val')||'');
+  const readRpr=rpr=>{const o={};if(!rpr)return o;const f=fontOf(kid(rpr,'rFonts'));if(f)o.font=f;const b=kid(rpr,'b');if(b)o.bold=on(b);const sz=kid(rpr,'sz');if(sz&&att(sz,'val'))o.pt=+att(sz,'val')/2;return o};
+  const styles={};let base={font:themeFont.minor||'Calibri',bold:false,pt:10};
+  if(sty){const dd=[...sty.getElementsByTagName('*')].find(e=>e.localName==='rPrDefault');if(dd)Object.assign(base,readRpr(kid(dd,'rPr')));
+    for(const st of [...sty.getElementsByTagName('*')].filter(e=>e.localName==='style')){styles[att(st,'styleId')]={based:att(kid(st,'basedOn'),'val'),r:readRpr(kid(st,'rPr')),def:att(st,'default')==='1'&&att(st,'type')==='paragraph'}}}
+  const styleR=(id,d=0)=>{const s=styles[id];if(!s||d>8)return {};return {...styleR(s.based,d+1),...s.r}};
+  const normal=Object.keys(styles).find(k=>styles[k].def);const pdef={...base,...(normal?styleR(normal):{})};
+  const lines=[];let cur=null;const nl=()=>{cur={text:'',xs:[],x:0};lines.push(cur)};
+  const body=[...doc.getElementsByTagName('*')].find(e=>e.localName==='body')||doc.documentElement;
+  const paras=[...body.getElementsByTagName('*')].filter(e=>e.localName==='p'&&!(function up(n){for(let a=n.parentElement;a;a=a.parentElement)if(a.localName==='Fallback')return true;return false})(e));
+  for(const p of paras){nl();const ppr=kid(p,'pPr');const pst=ppr?att(kid(ppr,'pStyle'),'val'):null;const prm={...pdef,...(pst?styleR(pst):{}),...(ppr?readRpr(kid(ppr,'rPr')):{})};
+    const runs=[...p.getElementsByTagName('*')].filter(r=>{if(r.localName!=='r')return false;for(let a=r.parentElement;a;a=a.parentElement){if(a.localName==='p')return a===p}return false});
+    for(const r of runs){const rpr=kid(r,'rPr');const rs=rpr?att(kid(rpr,'rStyle'),'val'):null;const st={...prm,...(rs?styleR(rs):{}),...readRpr(rpr)};const fam=docxFam(st.font),pt=st.pt||10,b=!!st.bold;
+      for(const c of r.children){const ln=c.localName;
+        if(ln==='t'){for(const ch of (c.textContent||'').replace(/[\u00a0\u2000-\u200a\u202f]/g,' ')){cur.text+=ch;cur.xs.push(cur.x);cur.x+=docxW(ch,fam,b,pt)}}
+        else if(ln==='tab'){cur.text+=' ';cur.xs.push(cur.x);cur.x=(Math.floor(cur.x/36+1e-6)+1)*36}
+        else if(ln==='br'||ln==='cr'){nl()}
+        else if(ln==='noBreakHyphen'){cur.text+='-';cur.xs.push(cur.x);cur.x+=docxW('-',fam,b,pt)}}}}
+  return lines.map(l=>({text:l.text,xs:l.xs}))}
+
 /* o Word separa cada parágrafo com uma linha em branco: junta de volta para o acorde ficar colado na letra */
 function docxLines(t){return String(t||'').replace(/\r/g,'').replace(/\n\n/g,'\n').split('\n').map(l=>{let o='';for(const c of l){if(c==='\t'){do o+=' ';while(o.length%8)}else o+=c}return o}).join('\n')}
 /* posição de cada letra dentro de um trecho, respeitando fontes de largura variável */
@@ -2566,7 +2617,7 @@ async function importFile(f,auto){
     let res;
     if((f.type||'').startsWith('image/')||['jpg','jpeg','png','heic','heif','webp'].includes(ext)) res=await readImage(f);
     else if(ext==='pdf'||f.type==='application/pdf') res=await readPdf(await f.arrayBuffer());
-    else if(ext==='docx') res=textResult(await readDocx(await f.arrayBuffer()));
+    else if(ext==='docx'){const d=await readDocx(await f.arrayBuffer());res=textResult(d&&d.geo?geoToText(d.geo):d)}
     else if(ext==='doc'||ext==='pages') throw new Error('Esse formato não dá para ler. Abra o arquivo e salve como PDF ou .docx, ou copie e cole o texto abaixo.');
     else res=textResult(await f.text());
     if(!res.content||!res.content.trim()) throw new Error('Não encontrei texto nesse arquivo. Tente outro arquivo ou cole a cifra abaixo.');
