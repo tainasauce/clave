@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Cifras do ministério de louvor, com troca de tom, repertório dos cultos e modo ao vivo.">
 <meta name="theme-color" content="#16171c">
-<meta name="clave-build" content="2026-11-30b">
+<meta name="clave-build" content="2026-12-02a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -397,6 +397,11 @@ textarea{resize:vertical}
 .picker .res button{display:flex;gap:12px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--raise);border-radius:14px;padding:8px 10px}
 .picker .res .keyb{width:38px;height:38px;font-size:15px}
 .picker .res .added{opacity:.5}
+.ctop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.ctop .back{margin:0}.ctopb{display:flex;gap:8px}.ctopb .sharebtn{opacity:.85}
+.csec{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 4px 8px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.csec small{font-size:12px;letter-spacing:0;text-transform:none;font-weight:700;display:inline-flex;align-items:center;gap:4px}.csec small .i{width:13px;height:13px;color:#ff6b8a}
+.sug.plano{margin-top:0}.sug.plano .sugbody{padding-top:10px}
 .toolrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 10px}
 .hint{font-size:14px;color:var(--muted);margin:12px 0 0}
 .tag{display:inline-block;vertical-align:2px;margin-left:6px;font:700 11px var(--f-body);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--tint);border-radius:999px;padding:2px 8px}
@@ -1369,7 +1374,7 @@ document.addEventListener('contextmenu',e=>{const r=e.target.closest&&e.target.c
 document.addEventListener('mousedown',e=>{if(e.button!==0)return;if(e.target.closest&&e.target.closest('.swacts,.swdel,.swipe>.open'))return;document.querySelectorAll('.swipe>.open').forEach(x=>x.classList.remove('open'))});
 function salvarCulto(){const c=S.cultos.get(S.cultoId);if(!c)return;const n=$('#c-name'),dt=$('#c-date');
   const patch={name:(n&&n.value.trim())||c.name,date:(dt&&dt.value)||c.date,updatedAt:Date.now()};
-  guard(db.setCulto(S.cultoId,{...c,...patch}));toast('Culto salvo');go('cultos')}
+  guard(db.setCulto(S.cultoId,{...c,...patch}));toast('Culto salvo');S.cedit=false;S.organize=false;render();scrollTo(0,0)}
 /* o toque no Salvar não pode ser perdido quando o campo do nome perde o foco e a tela redesenha */
 document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-act=save-culto]');if(b){e.preventDefault();salvarCulto()}});
 /* aviso de versão nova: compara o número desta página com o publicado */
@@ -2037,11 +2042,12 @@ function votosPrecisos(){const t=S.votoTeste;if(t&&t.n>=1&&Date.now()<(t.ate||0)
 /* quem sugeriu já vota na própria sugestão (é o voto dele nesse culto) */
 function votosDe(cid,songId){const sg=sugDo(cid),quem=new Set(sg.map(x=>x.uid)),m=new Map();
   for(const x of sg)if(x.songId===songId&&!m.has(x.uid))m.set(x.uid,{id:'sug_'+x.id,uid:x.uid,nome:x.nome,songId,cultoId:cid,at:x.at||0,sug:true});
-  for(const v of (S.votos||[]))if(v.cultoId===cid&&v.songId===songId&&!quem.has(v.uid)&&!m.has(v.uid))m.set(v.uid,v);
+  for(const v of (S.votos||[]))if(v.cultoId===cid&&v.songId===songId&&!m.has(v.uid))m.set(v.uid,v);
   return [...m.values()].sort((a,b)=>(a.at||0)-(b.at||0))}
-async function votar(songId){const cid=S.cultoId,uid=S.uid||'eu';if(!cid)return;if(sugDo(cid).some(x=>x.uid===uid)){toast('Sua sugestão já conta como seu voto');return}const id=cid+'_'+uid;const ja=(S.votos||[]).some(v=>v.id===id&&v.songId===songId);
-  if(ja){S.votos=S.votos.filter(v=>v.id!==id);if(B.mode==='fb')guard(fire(B.ff.deleteDoc(B.ff.doc(B.fs,'votos',id))),'Não consegui tirar o voto');else store.set('cifras:demo-votos',S.votos)}
-  else{const d={cultoId:cid,songId,uid,nome:primeiroNome(),at:Date.now()};S.votos=[...(S.votos||[]).filter(v=>v.id!==id),{id,...d}];if(B.mode==='fb')guard(fire(B.ff.setDoc(B.ff.doc(B.fs,'votos',id),d)),'Não consegui votar');else store.set('cifras:demo-votos',S.votos)}
+async function votar(songId){const cid=S.cultoId,uid=S.uid||'eu';if(!cid)return;if(sugDo(cid).some(x=>x.uid===uid&&x.songId===songId)){toast('Sua sugestão já conta como seu voto');return}
+  const ja=(S.votos||[]).filter(v=>v.cultoId===cid&&v.uid===uid&&v.songId===songId);
+  if(ja.length){S.votos=S.votos.filter(v=>!ja.includes(v));for(const v of ja){if(B.mode==='fb')guard(fire(B.ff.deleteDoc(B.ff.doc(B.fs,'votos',v.id))),'Não consegui tirar o voto')}if(B.mode!=='fb')store.set('cifras:demo-votos',S.votos)}
+  else{const id=cid+'_'+uid+'_'+songId,d={cultoId:cid,songId,uid,nome:primeiroNome(),at:Date.now()};S.votos=[...(S.votos||[]),{id,...d}];if(B.mode==='fb')guard(fire(B.ff.setDoc(B.ff.doc(B.fs,'votos',id),d)),'Não consegui votar');else store.set('cifras:demo-votos',S.votos);}
   sugMudou();checarVotos()}
 /* quem pode mexer no culto põe a música quando a votação chega na maioria (uma vez só; se tirarem depois, não volta) */
 let votoChecando=false;
@@ -2069,18 +2075,17 @@ async function sugerir(songId){const s=S.songs.get(songId);if(!s||!S.cultoId)ret
   const uid=S.uid||'eu',id=S.cultoId+'_'+uid,d={cultoId:S.cultoId,uid,nome:primeiroNome(),songId,key:s.key,at:Date.now()};
   if(B.mode==='fb'){S.sug=[...(S.sug||[]).filter(x=>x.id!==id),{id,...d}];await guard(fire(B.ff.setDoc(B.ff.doc(B.fs,'sugestoes',id),d)),'Não foi possível enviar a sugestão')}
   else{S.sug=[...(S.sug||[]).filter(x=>x.id!==id),{id,...d}];store.set('cifras:demo-sug',S.sug)}
-  {const vid=S.cultoId+'_'+uid;if((S.votos||[]).some(v=>v.id===vid)){S.votos=S.votos.filter(v=>v.id!==vid);if(B.mode==='fb')B.ff.deleteDoc(B.ff.doc(B.fs,'votos',vid)).catch(()=>{});else store.set('cifras:demo-votos',S.votos)}}
   S.sheet=null;S.pickMode=null;S.sugOpen=true;renderOverlay();render();toast('Sugestão enviada. Ela já conta como seu voto.');checarVotos()}
 async function tirarSug(id){S.sug=(S.sug||[]).filter(x=>x.id!==id);
   if(B.mode==='fb')await guard(fire(B.ff.deleteDoc(B.ff.doc(B.fs,'sugestoes',id))),'Não foi possível tirar');else store.set('cifras:demo-sug',S.sug);render()}
-function sugHTML(c){const L=sugDo(S.cultoId),open=S.sugOpen!==false,minha=L.find(x=>x.uid===(S.uid||'eu'));const inC=new Set((c.items||[]).map(i=>i.songId));
-  return `<div class="sug"><button class="sughead" data-act="sug-toggle" aria-expanded="${open}"><span>${ic('bulb')} Sugestões de músicas${L.length?` <i class="cnt">${L.length}</i>`:''}</span>${ic(open?'up':'down')}</button>
+function sugHTML(c,plano){const L=sugDo(S.cultoId),open=plano||S.sugOpen!==false,minha=L.find(x=>x.uid===(S.uid||'eu'));const inC=new Set((c.items||[]).map(i=>i.songId));
+  return `${plano?`<div class="csec"><span>Sugeridas${L.length?' · '+L.length:''}</span>${L.length?`<small>${ic('heart','i fill')} ${votosPrecisos()} para entrar</small>`:''}</div>`:''}<div class="sug${plano?' plano':''}">${plano?'':`<button class="sughead" data-act="sug-toggle" aria-expanded="${open}"><span>${ic('bulb')} Sugestões de músicas${L.length?` <i class="cnt">${L.length}</i>`:''}</span>${ic(open?'up':'down')}</button>`}
   ${open?`<div class="sugbody">${L.length?`<ul class="suglist">${L.map(x=>{const s=S.songs.get(x.songId);const f=fotoDe(x.uid);const meu=x.uid===(S.uid||'eu');
     const V=s?votosDe(S.cultoId,x.songId):[],pr=votosPrecisos(),eu=V.some(v=>v.uid===(S.uid||'eu')),entrou=(c.votados||[]).includes(x.songId)&&inC.has(x.songId);
     return `<li data-sug="${esc(x.songId)}"><span class="sava">${f?`<img src="${f}" alt="">`:esc(String(x.nome||'?').charAt(0).toUpperCase())}</span>
       <div class="sm"><span class="who">${esc(x.nome||'Alguém')}</span><b class="stt"><span>${esc(s?s.title:'(música removida)')}</span><i class="sk2">${esc(x.key||(s&&s.key)||'')}</i></b>
       ${entrou?'<em class="votou">entrou no culto</em>':V.length?`<span class="vav">${V.slice(0,6).map(v=>{const f2=fotoDe(v.uid);return `<i title="${esc(v.nome||'')}">${f2?`<img src="${f2}" alt="">`:esc(String(v.nome||'?').charAt(0).toUpperCase())}</i>`}).join('')}${V.length>6?`<i class="mais">+${V.length-6}</i>`:''}<small class="vn">${V.length} de ${pr}</small></span>`:`<span class="muted">${esc(s?s.artist||'':'')}</span>`}</div>
-      ${s&&!entrou&&minha?(x.uid===(S.uid||'eu')?`<span class="icon votar on meu" title="Sua sugestão já conta como seu voto" aria-label="Sua sugestão já conta como seu voto">${ic('heart','i fill')}<b class="vbadge">${V.length}</b></span>`:''):s&&!entrou?`<button class="icon votar${eu?' on':''}" data-act="votar" data-id="${esc(x.songId)}" aria-pressed="${eu}" aria-label="${eu?'Tirar meu voto':'Votar'} em ${esc(s.title)}" title="${eu?'Tirar meu voto':'Votar'}">${ic('heart',eu?'i fill':'i')}${V.length?`<b class="vbadge">${V.length}</b>`:''}</button>`:''}
+      ${s&&!entrou&&meu?`<span class="icon votar on meu" title="Sua sugestão já conta como seu voto" aria-label="Sua sugestão já conta como seu voto">${ic('heart','i fill')}<b class="vbadge">${V.length}</b></span>`:s&&!entrou?`<button class="icon votar${eu?' on':''}" data-act="votar" data-id="${esc(x.songId)}" aria-pressed="${eu}" aria-label="${eu?'Tirar meu voto':'Votar'} em ${esc(s.title)}" title="${eu?'Tirar meu voto':'Votar'}">${ic('heart',eu?'i fill':'i')}${V.length?`<b class="vbadge">${V.length}</b>`:''}</button>`:''}
       ${S.canWrite&&s?(inC.has(x.songId)?`<span class="icon ok" aria-label="Já está no culto">${ic('check')}</span>`:`<button class="icon" data-act="sug-usar" data-id="${esc(x.id)}" aria-label="Pôr ${esc(s.title)} no culto">${ic('plus')}</button>`):''}
       ${meu||S.canWrite?`<button class="icon" data-act="sug-tirar" data-id="${esc(x.id)}" aria-label="Tirar a sugestão">${ic('x')}</button>`:''}</li>`}).join('')}</ul>`
     :'<p class="muted" style="margin:4px 2px 10px">Ninguém sugeriu ainda. Cada pessoa pode sugerir uma música.</p>'}
@@ -2150,10 +2155,11 @@ function guardaCriador(){const id=S.cultoId,c=S.cultos.get(id);if(!c||!S.isDev||
   const m=(S.membros||[]).find(x=>x.id===c.criadoPor);if(!m||!m.nome)return;criadorFeito.add(id);db.setCulto(id,{...c,criadoNome:m.nome}).catch(()=>{})}
 function viewCulto(){
   const c=S.cultos.get(S.cultoId); if(!c) return `<button class="back" data-act="tab" data-tab="cultos">${ic('left')} Cultos</button><p class="empty">Esse culto foi excluído.</p>`;
-  const items=c.items||[];const w=S.canWrite;const d=dParts(c.date);
+  const items=c.items||[];const w=S.canWrite&&!!S.cedit;const d=dParts(c.date);
   const isLive=liveActive()&&S.live.cultoId===S.cultoId;
   const mineLive=isLive&&S.broadcast===S.cultoId;
-  return `<button class="back" data-act="tab" data-tab="cultos">${ic('left')} Cultos</button>
+  if(!w) return cultoVer(c,items,d,isLive,mineLive);
+  return `<div class="ctop"><button class="back" data-act="tab" data-tab="cultos">${ic('left')} Cultos</button><span class="ctopb"><button class="icon sharebtn" data-act="culto-ver" aria-label="Fechar edição" title="Fechar edição">${ic('x')}</button></span></div>
   <div class="chead"><span class="datebox" style="background:var(--tint);color:var(--accent)">${dateboxIn(c,d)}</span>
     <div style="flex:1;min-width:0">${w?`<div class="chrow"><input type="text" id="c-name" value="${esc(c.name)}" aria-label="Nome do culto"><input type="checkbox" class="cbox" id="c-showdate"${c.showDate?' checked':''} title="Mostrar data abaixo do nome" aria-label="Mostrar data abaixo do nome"><input type="date" id="c-date" value="${esc(c.date)}" aria-label="Data do culto"></div>`
       :`<h1>${esc(c.name)}</h1><div class="muted" style="font-size:14px">${esc(fmtDate(c.date))}</div>`}</div></div>
@@ -2172,6 +2178,20 @@ function viewCulto(){
   <div style="margin-top:10px"><button class="btn save" data-act="save-culto" style="width:100%">${ic('check')} Salvar</button></div>`:''}
   ${sugHTML(c)}
   <p class="hint">Em “Conduzir ao vivo”, a música e o tom que você abrir aparecem para quem tocar em Seguir. O capotraste continua sendo de cada um.</p>`;
+}
+/* tela de ver o culto (todos): escolhidas em cima, sugeridas embaixo; quem pode editar tem o lápis */
+function cultoVer(c,items,d,isLive,mineLive){const pode=S.canWrite;
+  return `<div class="ctop"><button class="back" data-act="tab" data-tab="cultos">${ic('left')} Cultos</button><span class="ctopb">${pode&&items.length?`<button class="icon sharebtn" data-act="qr-open" aria-label="QR code para visitantes" title="QR para visitantes">${ic('qr')}</button>`:''}${pode?`<button class="icon sharebtn" data-act="culto-edit" aria-label="Editar culto" title="Editar culto">${ic('edit')}</button>`:''}</span></div>
+  <div class="chead"><span class="datebox" style="background:var(--tint);color:var(--accent)">${dateboxIn(c,d)}</span>
+    <div style="flex:1;min-width:0"><h1>${esc(c.name)}</h1><div class="muted" style="font-size:14px">${esc(fmtDate(c.date))}</div></div></div>
+  ${criadorHTML(c)?`<div class="cbyrow">${criadorHTML(c)}</div>`:''}
+  <div class="csec"><span>Vamos tocar${items.length?' · '+items.length:''}</span></div>
+  ${items.length?`<ol class="items">${items.map((it,i)=>{const s=S.songs.get(it.songId);
+    return `<li class="item${isLive&&S.live.index===i?' now':''}" data-song="${esc(it.songId)}"><span class="n">${i+1}</span>
+      <button class="t" data-act="open-item" data-i="${i}"><b>${esc(s?s.title:'(música removida)')}</b><span>${esc(s?s.artist:'')}</span></button><span class="keyb">${esc(it.key)}</span></li>`}).join('')}</ol>`:`<p class="empty" style="margin:6px 2px 0">Nenhuma música escolhida ainda.</p>`}
+  ${sugHTML(c,true)}
+  ${items.length?`<div style="margin-top:16px">${mineLive?`<button class="btn" data-act="live-stop" style="width:100%">Encerrar ao vivo</button>`:`<button class="btn live" data-act="live-start" style="width:100%">● Conduzir ao vivo</button>`}</div>
+  <p class="hint">Em “Conduzir ao vivo”, a música e o tom que você abrir aparecem para quem tocar em Seguir. O capotraste continua sendo de cada um.</p>`:''}`;
 }
 
 /* ================= Escrever cifra ================= */
@@ -2793,8 +2813,8 @@ document.addEventListener('click',async ev=>{
       toast(f.type==='song'?'Cifra excluída':'Culto excluído');
       break}
     case 'new-culto':{const id=db.newId('cultos');const t=new Date();
-      if(await guard(db.setCulto(id,{name:'Culto de '+t.toLocaleDateString('pt-BR',{weekday:'long'}),date:todayStr(),items:[],updatedAt:Date.now(),criadoPor:S.uid||null,criadoNome:(S.member&&S.member.nome)||null}))){marcarVisto(id);S.cultoId=id;S.pq='';go('culto');setTimeout(()=>{const n=$('#c-name');if(n){n.focus();n.select()}},80)}break}
-    case 'open-culto': marcarVisto(b.dataset.id);S.cultoId=b.dataset.id;go('culto');break;
+      if(await guard(db.setCulto(id,{name:'Culto de '+t.toLocaleDateString('pt-BR',{weekday:'long'}),date:todayStr(),items:[],updatedAt:Date.now(),criadoPor:S.uid||null,criadoNome:(S.member&&S.member.nome)||null}))){marcarVisto(id);S.cultoId=id;S.cedit=true;S.pq='';go('culto');setTimeout(()=>{const n=$('#c-name');if(n){n.focus();n.select()}},80)}break}
+    case 'open-culto': marcarVisto(b.dataset.id);S.cultoId=b.dataset.id;S.cedit=false;S.organize=false;go('culto');break;
     case 'fav': toggleFav(b.dataset.id);break;
     case 'est-toggle': P.estOpen=!(P.estOpen!==false);saveP();renderList();break;
     case 'finalizar': case 'estudar':{const id=b.dataset.id,cur=S.songs.get(id);if(!cur)break;const fin=act==='finalizar';
@@ -2804,6 +2824,8 @@ document.addEventListener('click',async ev=>{
     case 'swdel': S.pinFor={type:b.dataset.type,id:b.dataset.id,nome:b.dataset.type==='song'?(S.songs.get(b.dataset.id)||{}).title:(S.cultos.get(b.dataset.id)||{}).name};S.pinErr='';S.pinVal='';S.pinBusy=false;S.pinState=null;S.pinMsg='';if(document.activeElement)document.activeElement.blur();S.sheet='pin';renderOverlay();break;
     case 'open-item':{const c=S.cultos.get(S.cultoId);const i=+b.dataset.i;const it=c.items[i];if(S.songs.get(it.songId)) openSong(it.songId,it.key,{cultoId:S.cultoId,index:i});break}
     case 'organize': S.organize=!S.organize;render();break;
+    case 'culto-edit': S.cedit=true;S.organize=false;render();scrollTo(0,0);break;
+    case 'culto-ver': S.cedit=false;S.organize=false;render();break;
     case 'move':{const c=S.cultos.get(S.cultoId);const items=[...c.items];const i=+b.dataset.i,j=i+ +b.dataset.d;[items[i],items[j]]=[items[j],items[i]];guard(db.setCulto(S.cultoId,{...c,items,updatedAt:Date.now()}));break}
     case 'rm-item':{const c=S.cultos.get(S.cultoId);const items=c.items.filter((_,k)=>k!==+b.dataset.i);guard(db.setCulto(S.cultoId,{...c,items,updatedAt:Date.now()}));break}
     case 'save-culto': salvarCulto();break;
