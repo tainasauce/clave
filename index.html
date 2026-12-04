@@ -219,7 +219,11 @@ button,a,input,select,textarea,label{touch-action:manipulation}
 .tabic .badge{position:absolute;top:-4px;right:-10px;min-width:16px;height:16px;border-radius:8px;background:var(--danger);color:#fff;font:800 10px/16px var(--f-body);font-style:normal;padding:0 4px}
 .nav.full{width:46px;height:46px}
 body.stage #livebar,body.stage .songmode main#app>.back{display:none!important}
-body.stage main#app>.back,body.stage main#app>.ctl,body.stage main#app>.titlebox,body.stage main#app>.note,body.stage .upnext,body.stage .dock .ctl,body.stage .dock .nav:not(.full):not(.sol){display:none!important}
+body.stage main#app>.back,body.stage main#app>.ctl,body.stage main#app>.titlebox,body.stage main#app>.note,body.stage .upnext,body.stage .dock .ctl,body.stage .dock .nav:not(.full):not(.sol):not(.pn){display:none!important}
+body.stage .dock .wrap>div:has(.pn){justify-content:space-between!important}
+body.stage .dock .nav.pn:disabled{opacity:.25}
+@keyframes swL{from{transform:translateX(60px);opacity:.3}to{transform:none;opacity:1}}@keyframes swR{from{transform:translateX(-60px);opacity:.3}to{transform:none;opacity:1}}
+.sheetbox.swL{animation:swL .22s ease-out}.sheetbox.swR{animation:swR .22s ease-out}
 body.stage.songmode main#app{top:calc(env(safe-area-inset-top) + 14px);padding-top:8px;max-width:none}
 body.stage .sheetbox{border-radius:14px;padding-bottom:96px}
 body.stage.songmode main#app{bottom:0!important}
@@ -1703,6 +1707,35 @@ function marcarVisto(id){const v=vistos();if(!v.has(id)){v.add(id);store.set('ci
   },{passive:false});
   document.addEventListener('touchend',e=>{if(pz&&e.touches.length<2){pz=null;saveP()}},{passive:true});
 })();
+/* ===== Trocar de música dentro do culto: setas, gesto de arrastar e pedal/teclado ===== */
+function navSong(d){
+  if(S.view!=='song'||!S.ctx) return false;
+  const c=S.cultos.get(S.ctx.cultoId);const items=c?c.items||[]:[];const i=S.ctx.index+d;const it=items[i];
+  if(!it) {toast(d>0?'Última música do culto':'Primeira música do culto');return false}
+  openSong(it.songId,it.key,{cultoId:S.ctx.cultoId,index:i});
+  const sb=$('.sheetbox');if(sb){sb.scrollTop=0;sb.classList.add(d>0?'swL':'swR');setTimeout(()=>sb.classList.remove('swL','swR'),260)}
+  const so=S.songs.get(it.songId);toast((i+1)+'/'+items.length+' · '+(so?so.title:'')+' em '+it.key);
+  return true;
+}
+(function(){
+  let x0=null,y0=0,t0=0,multi=false;
+  document.addEventListener('touchstart',e=>{
+    if(S.view!=='song'||!S.ctx||S.sheet||e.touches.length!==1){multi=e.touches.length>1;x0=null;return}
+    const t=e.touches[0];if(t.clientX<=24||e.target.closest('input,textarea,select,.dock,.ctl,.pk-top')){x0=null;return}
+    x0=t.clientX;y0=t.clientY;t0=Date.now();multi=false;
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{if(e.touches.length>1){multi=true;x0=null}},{passive:true});
+  document.addEventListener('touchend',e=>{
+    if(x0===null||multi) return;const t=e.changedTouches[0];const dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
+    if(Math.abs(dx)>70&&Math.abs(dy)<Math.abs(dx)*.5&&Date.now()-t0<700) navSong(dx<0?1:-1);
+  },{passive:true});
+  /* pedal de virar página / teclado: setas esquerda e direita */
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]')) return;
+    if(e.key==='ArrowRight'){if(navSong(1))e.preventDefault()}
+    else if(e.key==='ArrowLeft'){if(navSong(-1))e.preventDefault()}
+  });
+})();
 /* ===== Tela cheia: só a cifra e o Rolar ===== */
 function setStage(on){
   if(S.stage===on) return;
@@ -1761,8 +1794,8 @@ function renderBottom(){
   if(S.view==='song'){
     let prev='',next='',up='';
     if(S.ctx){const c=S.cultos.get(S.ctx.cultoId);const items=c?c.items||[]:[];
-      prev=`<button class="nav" data-act="nav" data-d="-1" ${S.ctx.index<=0?'disabled':''} aria-label="Música anterior">${ic('left')}</button>`;
-      next=`<button class="nav" data-act="nav" data-d="1" ${S.ctx.index>=items.length-1?'disabled':''} aria-label="Próxima música">${ic('right')}</button>`;
+      prev=`<button class="nav pn" data-act="nav" data-d="-1" ${S.ctx.index<=0?'disabled':''} aria-label="Música anterior">${ic('left')}</button>`;
+      next=`<button class="nav pn" data-act="nav" data-d="1" ${S.ctx.index>=items.length-1?'disabled':''} aria-label="Próxima música">${ic('right')}</button>`;
       const n=items[S.ctx.index+1];const ns=n&&S.songs.get(n.songId);
       up=`<p class="upnext">${ns?'A seguir: <b>'+esc(ns.title)+'</b> em '+esc(n.key):'Última música do culto'}</p>`;
     }
@@ -2713,7 +2746,7 @@ document.addEventListener('click',async ev=>{
     case 'acc': P.acc=b.dataset.v;saveP();render();break;
     case 'font': P.font=Math.max(12,Math.min(40,P.font+ +b.dataset.d*2));saveP();render();break;
     case 'scroll': if(Date.now()-(S.noScrollClick||0)<500)break; if(scrollState.on) stopScroll(); else {scrollState.on=true;scrollState.last=0;scrollState.acc=0;scrollState.raf=requestAnimationFrame(tick)} renderBottom();if(S.sheet==='adjust'){S.sheet=null;renderOverlay()}break;
-    case 'nav':{const c=S.cultos.get(S.ctx.cultoId);const i=S.ctx.index+ +b.dataset.d;const it=c&&c.items[i];if(it) openSong(it.songId,it.key,{cultoId:S.ctx.cultoId,index:i});break}
+    case 'nav':{navSong(+b.dataset.d);break}
     case 'new-song':{sel=null;S.sheet=null;const mode=b.dataset.mode||'write';S.edit=newEdit(mode);S.etab='letra';S.selW=null;
       const d=store.get('cifras:draft:new',null);S.restored=mode!=='paste'&&!!(d&&(d.title||d.content));if(S.restored)S.edit={...S.edit,...d,id:null};go('edit');if(mode==='paste')$('#filein').click();break}
     case 'discard-draft': clearDraft();S.edit=newEdit(S.edit.mode);sel=null;S.etab='letra';S.selW=null;render();break;
