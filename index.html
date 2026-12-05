@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Cifras do ministério de louvor, com troca de tom, repertório dos cultos e modo ao vivo.">
 <meta name="theme-color" content="#16171c">
-<meta name="clave-build" content="2026-12-03a">
+<meta name="clave-build" content="2026-12-05a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -467,6 +467,13 @@ body.picking main#app{padding-bottom:calc(330px + env(safe-area-inset-top))}
 .pa{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .btn.sm{padding:6px 12px;font-size:13px}
 .acct{position:relative}
+.hbtns{display:flex;gap:8px;align-items:center}
+.avlist{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}
+.avlist button{width:100%;display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:11px 12px;color:var(--ink)}
+.avlist button.novo{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--raise))}
+.avic{width:34px;height:34px;border-radius:50%;background:var(--tint);color:var(--accent);display:grid;place-items:center;flex:0 0 auto}.avic .i{width:18px;height:18px}
+.avt{flex:1;min-width:0;display:grid;gap:2px}.avt b{font-size:14px}.avt span{font-size:13px;color:var(--muted);line-height:1.35}
+.avlist small{font-size:11px;color:var(--muted);white-space:nowrap;margin-top:2px}
 .acct .badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--danger);color:#fff;font:800 11px/18px var(--f-body);font-style:normal;padding:0 4px}
 .acct{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--raise);display:grid;place-items:center;color:var(--muted);flex:0 0 auto}
 .acct.on{color:var(--accent);border-color:var(--accent)}
@@ -960,6 +967,7 @@ function renderSheet(text,shift,spell,lyricsOnly,degKey){
 
 /* ================= Ícones ================= */
 const I={
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
   cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>',
@@ -1109,7 +1117,9 @@ function subscribe(){
   if(S.uid)B.unsubs.push(ff.onSnapshot(ff.doc(fs,'favs',S.uid),s=>{if(s.metadata.hasPendingWrites)return;if(s.exists()&&s.data().visual)temaDaConta(s.data().visual);if(s.exists()&&Array.isArray(s.data().capoOff)){S.capoOff=new Set(s.data().capoOff);for(const id of S.capoOff)store.set('cifras:capohide:'+id,true)}const ids=s.exists()?(s.data().ids||[]):store.get(favKey(),[]);S.favs=new Set(ids);store.set(favKey(),ids);if(S.view==='songs')renderList()},()=>{}));
   B.unsubs.push(ff.onSnapshot(ff.collection(fs,'sugestoes'),s=>{S.sug=s.docs.map(d=>({id:d.id,...d.data()}));sugMudou();checarVotos()},()=>{}));
   B.unsubs.push(ff.onSnapshot(ff.collection(fs,'votos'),s=>{S.votos=s.docs.map(d=>({id:d.id,...d.data()}));sugMudou();checarVotos()},()=>{}));
-  B.unsubs.push(ff.onSnapshot(ff.doc(fs,'config','clave'),s=>{if(s.exists()&&s.data().membros)S.nMembros=s.data().membros;S.votoTeste=s.exists()?s.data().teste||null:null;sugMudou()},()=>{}));
+  B.unsubs.push(ff.onSnapshot(ff.doc(fs,'avisos','feed'),s=>{S.feed=s.exists()?(s.data().itens||[]):[];avisosMudou()},()=>{}));
+  if(S.uid)B.unsubs.push(ff.onSnapshot(ff.doc(fs,'push',S.uid),s=>{S.push=s.exists()?s.data():null;if(S.sheet==='conta'||S.sheet==='avisos')renderOverlay()},()=>{}));
+  B.unsubs.push(ff.onSnapshot(ff.doc(fs,'config','clave'),s=>{if(s.exists()&&s.data().membros)S.nMembros=s.data().membros;S.vapid=s.exists()?s.data().vapid||null:null;S.votoTeste=s.exists()?s.data().teste||null:null;sugMudou()},()=>{}));
   B.unsubs.push(ff.onSnapshot(ff.collection(fs,'fotos'),s=>{S.fotos=Object.fromEntries(s.docs.map(d=>[d.id,d.data().img||'']));fotosMudaram()},()=>{}));
   B.unsubs.push(ff.onSnapshot(ff.doc(fs,'live','atual'),s=>{
     const prev=S.live;S.live=s.exists()?s.data():null;
@@ -1357,7 +1367,7 @@ function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());con
 function flash(t){S.err=t;render();setTimeout(()=>{if(S.err===t){S.err='';render()}},6000)}
 
 function onData(){
-  renderLive();
+  renderLive();if(location.hash&&S.songs.size)setTimeout(abrirHash,0);
   if(S.view==='edit') return;
   const a=document.activeElement;
   if(a&&a.id==='q'){renderList();return}
@@ -1527,6 +1537,48 @@ function songRow(s){
 function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
 let deferredInstall=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(S.view==='songs')render()});
+/* ===== Avisos: sininho + notificações no celular (o robô no GitHub grava avisos/feed e manda o push) ===== */
+const AV_TIPOS={dias3:['Culto em 3 dias','Lembrete 3 dias antes',true],hoje:['Culto hoje','No dia do culto, de manhã',true],culto:['Culto novo','Quando alguém cria um culto',true],sug:['Sugestões','Quando sugerem uma música',true],entrou:['Votação','Quando uma sugestão entra no culto',true],musica:['Músicas novas','Quando alguém adiciona uma cifra',false],pedido:['Pedidos de acesso','Quem pediu pra entrar no Clave',true]};
+const AV_IC={dias3:'cal',hoje:'cal',culto:'cal',sug:'bulb',entrou:'heart',musica:'music',pedido:'user'};
+function meusAvisos(){const me=S.uid||'eu';return (S.feed||[]).filter(x=>x.ator!==me&&(!x.dev||S.isDev))}
+function avNovos(){const v=store.get('cifras:avvisto',0);return meusAvisos().filter(x=>(x.at||0)>v).length}
+function bellHTML(){const n=avNovos();return `<button class="acct bellbtn" data-act="sheet" data-s="avisos" aria-label="Avisos${n?`, ${n} ${n===1?'novo':'novos'}`:''}">${ic('bell')}${n?`<i class="badge">${n>9?'9+':n}</i>`:''}</button>`}
+function avisosMudou(){const b=document.querySelector('.bellbtn');if(b)b.outerHTML=bellHTML();if(S.sheet==='avisos')renderOverlay()}
+function avTempo(t){const m=Math.round((Date.now()-t)/60000);if(m<2)return 'agora';if(m<60)return m+' min';const h=Math.round(m/60);if(h<24)return h+' h';const d=Math.round(h/24);return d===1?'ontem':d+' dias'}
+function ehIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+function pushPode(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
+function avPref(k){const p=(S.push&&S.push.prefs)||{};return k in p?!!p[k]:AV_TIPOS[k][2]}
+function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function pushChecar(){S.pushEste=false;if(!pushPode()||B.mode!=='fb')return;try{const r=await navigator.serviceWorker.getRegistration();const sub=r&&await r.pushManager.getSubscription();S.pushEste=!!(sub&&Notification.permission==='granted'&&((S.push&&S.push.subs)||[]).some(x=>x.endpoint===sub.endpoint))}catch{}}
+async function pushAtivar(){
+  if(!pushPode()){toast(ehIOS()&&!isStandalone()?'No iPhone: instale o Clave na Tela de Início (Compartilhar → Adicionar à Tela de Início) e ative por lá.':'Este navegador não recebe notificações.');return}
+  if(B.mode!=='fb'){toast('No modo demonstração não dá pra ativar.');return}
+  if(!S.vapid){toast('As notificações ainda estão sendo ligadas. Tente daqui a pouco.');return}
+  let p=Notification.permission;if(p!=='granted')p=await Notification.requestPermission();
+  if(p!=='granted'){toast('Sem permissão. Libere as notificações do Clave nas configurações do celular.');return}
+  try{const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+    if(sub&&sub.options&&sub.options.applicationServerKey){const a=new Uint8Array(sub.options.applicationServerKey),b=b64u(S.vapid);if(a.length!==b.length||a.some((x,i)=>x!==b[i])){await sub.unsubscribe();sub=null}}
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(S.vapid)});
+    const j=sub.toJSON(),subs=((S.push&&S.push.subs)||[]).filter(x=>x.endpoint!==j.endpoint).slice(-4);subs.push({endpoint:j.endpoint,keys:j.keys,at:Date.now()});
+    await B.ff.setDoc(B.ff.doc(B.fs,'push',S.uid),{subs,at:Date.now()},{merge:true});S.pushEste=true;renderOverlay();toast('Notificações ativadas neste aparelho')}
+  catch(e){console.warn('push',e);toast('Não consegui ativar agora. Tente de novo.')}}
+async function pushDesativar(){try{const r=await navigator.serviceWorker.getRegistration();const sub=r&&await r.pushManager.getSubscription();
+  if(sub){const ep=sub.endpoint;await sub.unsubscribe();await B.ff.setDoc(B.ff.doc(B.fs,'push',S.uid),{subs:((S.push&&S.push.subs)||[]).filter(x=>x.endpoint!==ep)},{merge:true})}}catch{}
+  S.pushEste=false;renderOverlay();toast('Notificações desligadas neste aparelho')}
+function avisosConta(){
+  const tipos=Object.keys(AV_TIPOS).filter(k=>k!=='pedido'||S.isDev);
+  const ios=ehIOS()&&!isStandalone();
+  return `<div class="eyebrow" style="margin-top:14px">Notificações</div>
+  <div class="setrow"><div class="l"><b>${S.pushEste?'Ativadas neste aparelho':'Avisar no celular'}</b><span>${ios?'No iPhone, instale o Clave na Tela de Início e ative por lá':'Pode chegar alguns minutos depois. Também aparece no sininho.'}</span></div>${S.pushEste?`<button class="btn ghost" data-act="push-off">Desligar</button>`:`<button class="btn primary" data-act="push-on">Ativar</button>`}</div>
+  ${tipos.map(k=>`<div class="setrow"><div class="l"><b>${AV_TIPOS[k][0]}</b><span>${AV_TIPOS[k][1]}</span></div><button class="switch" role="switch" aria-checked="${avPref(k)}" data-act="av-pref" data-k="${k}" aria-label="${esc(AV_TIPOS[k][0])}"></button></div>`).join('')}`}
+function abrirAviso(x){if(!x)return;S.sheet=null;renderOverlay();
+  if(x.culto&&S.cultos.has(x.culto)){marcarVisto(x.culto);S.cultoId=x.culto;S.cedit=false;S.organize=false;go('culto');scrollTo(0,0)}
+  else if(x.musica&&S.songs.has(x.musica))openSong(x.musica);
+  else if(x.dev&&S.isDev){S.sheet='pessoas';renderOverlay()}}
+function abrirHash(){const m=/^#(culto|musica|avisos)(?:=([\w-]+))?$/.exec(location.hash||'');if(!m)return;
+  if(m[1]==='avisos'){history.replaceState(null,'',location.pathname+location.search);S.sheet='avisos';renderOverlay();return}
+  if(!(m[1]==='culto'?S.cultos:S.songs).has(m[2]))return;history.replaceState(null,'',location.pathname+location.search);abrirAviso({[m[1]]:m[2]})}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.abrir){location.hash=e.data.abrir;abrirHash()}});
 function installHint(){
   if(isStandalone()||store.get('cifras:nohint',false)) return '';
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -1541,7 +1593,7 @@ function viewSongs(){
     card=`<button class="next" data-act="open-culto" data-id="${esc(nc.id)}"><span class="datebox">${dateboxIn(nc,d)}</span>
       <div><div class="k">${nc.date===todayStr()?'Hoje':'Próximo culto'}${isNovo(nc.id)?' · Novo':''}</div><h3>${esc(nc.name)}</h3>${nc.showDate?`<div class="cdate">${esc(fmtDate(nc.date))}</div>`:''}<p>${names.length?esc(names.join(' · ')):'Nenhuma música ainda'}</p></div>${ic('right')}</button>`;}
   return `${installHint()}<div class="hello"><div><div class="eyebrow">${greet()}, ministério</div><h1>Nossas <em>cifras</em></h1></div>
-    <button class="acct${S.canWrite?' on':''}" data-act="sheet" data-s="conta" aria-label="Sua conta${S.isDev&&(S.pedidos||[]).length?', há pedidos de acesso':''}">${fotoAtual()?`<img class="ava" src="${fotoAtual()}" alt="">`:ic('user')}${S.isDev&&(S.pedidos||[]).length?`<i class="badge">${S.pedidos.length}</i>`:''}</button></div>
+    <div class="hbtns">${bellHTML()}<button class="acct${S.canWrite?' on':''}" data-act="sheet" data-s="conta" aria-label="Sua conta${S.isDev&&(S.pedidos||[]).length?', há pedidos de acesso':''}">${fotoAtual()?`<img class="ava" src="${fotoAtual()}" alt="">`:ic('user')}${S.isDev&&(S.pedidos||[]).length?`<i class="badge">${S.pedidos.length}</i>`:''}</button></div></div>
   <div class="searchrow"><label class="search" for="q">${ic('search')}<input type="search" id="q" placeholder="Buscar música ou letra" value="${esc(S.q)}" aria-label="Buscar música, artista ou letra"></label>
     <button class="favtog" data-act="favtog" aria-pressed="${!!S.soFav}" aria-label="${S.soFav?'Mostrar todas as músicas':'Mostrar só as favoritas'}">${ic('heart',S.soFav?'i fill':'i')}</button></div>
   ${S.q||S.soFav?'':card}
@@ -1890,6 +1942,11 @@ function renderOverlay(){
       <div class="setrow"><div class="l"><b>Controles da cifra</b><span>Onde fica o balão do tom</span></div><div class="seg">${[['top','Em cima'],['bottom','Embaixo']].map(([v,l])=>`<button data-act="ctlpos" data-v="${v}" aria-pressed="${(P.ctlPos||'top')===v}">${l}</button>`).join('')}</div></div>
       <div class="setrow"><div class="l"><b>Velocidade da rolagem</b></div><input type="range" id="speed" min="5" max="90" value="${P.speed}" aria-label="Velocidade da rolagem"></div>
     </div>`;
+  } else if(S.sheet==='avisos'){
+    const L=meusAvisos(),v=S.avVistoAntes||0;
+    body=`<h2>Avisos</h2>
+    ${L.length?`<ul class="avlist">${L.map((x,i)=>`<li><button data-act="aviso-abrir" data-i="${i}" class="${(x.at||0)>v?'novo':''}"><span class="avic">${ic(AV_IC[x.tipo]||'bell')}</span><span class="avt"><b>${esc(x.t||'')}</b><span>${esc(x.b||'')}</span></span><small>${avTempo(x.at||0)}</small></button></li>`).join('')}</ul>`:`<p class="empty" style="margin:8px 0 14px">Nenhum aviso por enquanto. Quando tiver culto novo, sugestão ou lembrete, aparece aqui.</p>`}
+    ${S.pushEste?'':`<button class="btn" data-act="sheet" data-s="conta" style="width:100%;margin-top:6px">${ic('bell')} Receber no celular</button>`}`;
   } else if(S.sheet==='conta'){
     const m=S.member||{};
     body=`<h2>Sua conta</h2>
@@ -1909,6 +1966,7 @@ function renderOverlay(){
     <div class="fotorow"><button class="fotobig" data-act="foto-pick" aria-label="${fotoAtual()?'Trocar foto de perfil':'Adicionar foto de perfil'}">${fotoAtual()?`<img src="${fotoAtual()}" alt="">`:ic('user')}</button>
       <div class="l"><b>${fotoAtual()?'Sua foto':'Adicionar foto'}</b><span>Fica no seu cadastro, em qualquer aparelho</span></div>
       <div class="fotobtns"><button class="btn" data-act="foto-pick">${fotoAtual()?'Trocar':'Escolher'}</button>${fotoAtual()?`<button class="btn ghost" data-act="foto-del" aria-label="Tirar a foto">Tirar</button>`:''}</div></div>
+    ${S.demo?'':avisosConta()}
     <div style="height:14px"></div>
     ${S.isDev?`<button class="btn primary" data-act="sheet" data-s="pessoas" style="width:100%;margin-bottom:8px">${ic('user')} Pessoas${(S.pedidos||[]).length?` · ${S.pedidos.length} ${S.pedidos.length===1?'pedido':'pedidos'}`:''}</button>`:''}
     <div class="set" style="margin-top:10px">
@@ -2714,7 +2772,11 @@ document.addEventListener('click',async ev=>{
     case 'back': if(NAV.has)history.back();else{if(S.ctx){S.cultoId=S.ctx.cultoId;go('culto')}else go('songs')}break;
     case 'stage': setStage(!S.stage);break;
     case 'sol': P.sol=!P.sol;saveP();render();break;
-    case 'sheet': S.sheet=b.dataset.s;renderOverlay();break;
+    case 'sheet': S.sheet=b.dataset.s;if(S.sheet==='avisos'){S.avVistoAntes=store.get('cifras:avvisto',0);store.set('cifras:avvisto',Date.now());avisosMudou()}if(S.sheet==='conta')pushChecar().then(()=>{if(S.sheet==='conta')renderOverlay()});renderOverlay();break;
+    case 'aviso-abrir': abrirAviso(meusAvisos()[+b.dataset.i]);break;
+    case 'push-on': pushAtivar();break;
+    case 'push-off': pushDesativar();break;
+    case 'av-pref':{const k=b.dataset.k,v=!avPref(k);S.push={...(S.push||{}),prefs:{...((S.push&&S.push.prefs)||{}),[k]:v}};renderOverlay();if(B.mode==='fb'&&S.uid)B.ff.setDoc(B.ff.doc(B.fs,'push',S.uid),{prefs:{[k]:v}},{merge:true}).catch(()=>flash('Não consegui salvar. Tente de novo.'));break}
     case 'close-sheet': closeSheet();break;
     case 'key': S.sheet=null;setKey(+b.dataset.k);break;
     case 'step': setKey(S.target+ +b.dataset.d);break;
