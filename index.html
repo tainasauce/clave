@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Cifras do ministério de louvor, com troca de tom, repertório dos cultos e modo ao vivo.">
 <meta name="theme-color" content="#16171c">
-<meta name="clave-build" content="2026-12-05j">
+<meta name="clave-build" content="2026-12-06a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -57,6 +57,7 @@ body.aovivo:not(.songmode) main#app{padding-top:52px}
 @keyframes pulse{50%{opacity:.3}}
 .livebar .txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .livebar button{border:1.5px solid rgba(255,255,255,.7);background:transparent;color:#fff;border-radius:999px;padding:5px 14px;font-weight:800;font-size:13px}
+.livebar button[aria-label]{padding:5px 7px;display:grid;place-items:center}.livebar button svg{width:16px;height:16px}
 .livebar button[aria-pressed="true"]{background:#fff;color:var(--live)}
 /* cabeçalho da home */
 .hello{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:6px 0 18px}
@@ -1418,7 +1419,10 @@ function onData(){
 document.addEventListener('focusout',()=>{setTimeout(()=>{if(S.dirty&&!(document.activeElement&&document.activeElement.matches('#app input,#app textarea'))){S.dirty=false;if(S.view!=='edit')render()}},50)});
 
 /* ================= Ao vivo ================= */
-function liveActive(){return !!(S.live&&S.live.active&&Date.now()-(S.live.at||0)<8*3600e3)}
+/* ao vivo só vale se o culto existe, a música existe e é do dia (ou mexeram há menos de 3h) */
+function liveActive(){const L=S.live;if(!L||!L.active)return false;const idade=Date.now()-(L.at||0);if(idade>8*3600e3)return false;
+  if(L.cultoId!=null){const c=S.cultos.get(L.cultoId);if(!c)return false;if(c.date!==todayStr()&&idade>3*3600e3)return false}
+  if(L.songId&&S.songs.size&&!S.songs.has(L.songId))return false;return true}
 function followLive(){
   const L=S.live; if(!L||!S.songs.get(L.songId)) return;
   stopScroll();
@@ -1433,7 +1437,7 @@ function renderLive(){
   el.className='livebar on';
   el.innerHTML=`<div class="wrap"><span class="dot" aria-hidden="true"></span>
     <span class="txt"><b>Ao vivo</b> · ${L.index!=null?(L.index+1)+'. ':''}${esc(song?song.title:'música')} em <b>${esc(L.key)}</b>${mine?' · você conduz':''}</span>
-    ${mine?`<button data-act="live-stop">Encerrar</button>`:`<button data-act="follow" aria-pressed="${S.follow}">${S.follow?'Seguindo':'Seguir'}</button>`}</div>`;
+    ${mine?`<button data-act="live-stop">Encerrar</button>`:`<button data-act="follow" aria-pressed="${S.follow}">${S.follow?'Seguindo':'Seguir'}</button>${S.canWrite?`<button data-act="live-stop" aria-label="Encerrar o ao vivo">${ic('x')}</button>`:''}`}</div>`;
 }
 
 /* ================= Navegação ================= */
