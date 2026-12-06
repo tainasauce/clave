@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Cifras do ministério de louvor, com troca de tom, repertório dos cultos e modo ao vivo.">
 <meta name="theme-color" content="#16171c">
-<meta name="clave-build" content="2026-12-05b">
+<meta name="clave-build" content="2026-12-05c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -291,8 +291,9 @@ html.claro.acc-claro .datebox.ring::before{background:conic-gradient(rgba(23,24,
 #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);z-index:45;width:44px;height:44px;margin-left:-22px;border-radius:50%;background:var(--raise);color:var(--accent);display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.3);transform:translateY(-70px);opacity:0;pointer-events:none}
 #ptr svg{width:28px;height:28px}
 #ptr.pronto{color:#fff;background:var(--grad)}
-#ptr.carregando svg path{stroke-dasharray:60 200;animation:onda 1s linear infinite}
-@keyframes onda{to{stroke-dashoffset:-260}}
+#ptr svg path{stroke-dasharray:100;stroke-dashoffset:var(--o,100)}
+#ptr.carregando svg path{animation:onda 1.1s cubic-bezier(.6,0,.4,1) infinite}
+@keyframes onda{0%{stroke-dashoffset:100}50%{stroke-dashoffset:0}100%{stroke-dashoffset:-100}}
 /* movimento suave: entrada de tela, toque nos botões, carregando e respiração */
 @keyframes viewIn{from{opacity:0;transform:translate(var(--vx,0px),var(--vy,10px))}}
 #app.enter>*:not(.facilsave):not(.fab):not(.facilsp):not(.farw):not(.fzone){animation:viewIn .32s cubic-bezier(.2,.8,.2,1) both}
@@ -1833,13 +1834,14 @@ function navSong(d){
   document.addEventListener('touchstart',e=>{if(vai||e.touches.length!==1||!pode()){y0=null;return}y0=e.touches[0].clientY;x0=e.touches[0].clientX;dy=0},{passive:true});
   document.addEventListener('touchmove',e=>{if(y0===null)return;const t=e.touches[0];dy=t.clientY-y0;
     if(dy<=0||Math.abs(t.clientX-x0)>dy||scrollY>0){y0=null;some();return}
-    if(!el){el=document.createElement('div');el.id='ptr';el.setAttribute('aria-hidden','true');el.innerHTML=LOGO;document.body.appendChild(el)}
-    const d=Math.min(dy*.45,80);el.style.transform=`translateY(${d}px) rotate(${Math.min(dy,160)*1.2}deg)`;el.style.opacity=String(Math.min(1,dy/90));
+    if(!el){el=document.createElement('div');el.id='ptr';el.setAttribute('aria-hidden','true');el.innerHTML=LOGO;const pa=el.querySelector('path');if(pa)pa.setAttribute('pathLength','100');document.body.appendChild(el)}
+    const d=Math.min(dy*.45,80);el.style.transform=`translateY(${d}px)`;el.style.setProperty('--o',String(Math.round(100-Math.min(1,dy/150)*100)));el.style.opacity=String(Math.min(1,dy/90));
     const pr=dy>150;if(pr&&!el.classList.contains('pronto'))vib(6);el.classList.toggle('pronto',pr)},{passive:true});
   document.addEventListener('touchend',()=>{if(y0===null)return;y0=null;
     if(el&&el.classList.contains('pronto')){vai=true;el.style.transform='translateY(80px)';el.classList.add('carregando');
+      /* atualiza sem recarregar a página: confere versão nova (mostra o aviso "Tem novidade") e redesenha */
       const r=navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration().then(g=>g&&g.update()).catch(()=>{}):Promise.resolve();
-      Promise.race([r,new Promise(ok=>setTimeout(ok,1500))]).then(()=>setTimeout(()=>location.reload(),400))}
+      updLast=0;Promise.all([r,checkUpdate().catch(()=>{}),new Promise(ok=>setTimeout(ok,900))]).then(()=>{render();vai=false;const e=el;el=null;if(e){e.style.transition='transform .3s,opacity .3s';e.style.transform='translateY(-70px)';e.style.opacity='0';setTimeout(()=>e.remove(),320)}})}
     else some()},{passive:true});
 })();
 /* ===== Tela cheia: só a cifra e o Rolar ===== */
