@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Cifras do ministério de louvor, com troca de tom, repertório dos cultos e modo ao vivo.">
 <meta name="theme-color" content="#16171c">
-<meta name="clave-build" content="2026-12-05c">
+<meta name="clave-build" content="2026-12-05d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -307,13 +307,17 @@ html.claro.acc-claro .datebox.ring::before{background:conic-gradient(rgba(23,24,
 .next{animation:breatheCard 4.5s ease-in-out infinite}
 @keyframes logoBreath{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.06);opacity:.82}}
 .gate .gate-logo.loading{animation:logoBreath 1.8s ease-in-out infinite}
+.splash{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;animation:fade .3s ease}
+.splash svg{width:120px;height:120px}
+.splash path{fill:none;stroke:url(#spg);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;animation:onda 1.8s cubic-bezier(.6,0,.4,1) infinite}
+.splash b{font:700 24px var(--f-display);letter-spacing:.02em;color:var(--ink)}
 @keyframes shimmer{0%{background-position:120% 0}100%{background-position:-20% 0}}
 .skel{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .skel li{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:var(--r);background:var(--surface)}
 .skel i,.skel b,.skel em{display:block;border-radius:10px;background:linear-gradient(90deg,rgba(255,255,255,.05) 0%,rgba(255,255,255,.13) 45%,rgba(255,255,255,.05) 90%);background-size:220% 100%;animation:shimmer 1.4s ease-in-out infinite}
 .skel i{width:46px;height:46px;border-radius:12px;flex:0 0 auto}.skel span{flex:1;display:grid;gap:8px}.skel b{height:13px;width:62%}.skel em{height:10px;width:38%}
 .toast{animation:toastIn .28s cubic-bezier(.2,.8,.2,1)}@keyframes toastIn{from{opacity:0;transform:translate(-50%,12px)}}
-@media (prefers-reduced-motion:reduce){.sheetbox.roll .sheet b,.scrim,.panel,.livebar .dot,#app.enter>*,.fab,.next,.gate-logo,.skel *,.toast{animation:none!important}.btn,.chip2,.fab{transition:none}}
+@media (prefers-reduced-motion:reduce){.splash path{animation:none!important;stroke-dashoffset:0}.sheetbox.roll .sheet b,.scrim,.panel,.livebar .dot,#app.enter>*,.fab,.next,.gate-logo,.skel *,.toast{animation:none!important}.btn,.chip2,.fab{transition:none}}
 .keygrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .keygrid button{border:1px solid var(--line);background:var(--raise);border-radius:14px;padding:12px 0;font:800 20px var(--f-display);position:relative}
 .keygrid button small{display:block;font:600 11px var(--f-body);color:var(--muted);margin-top:2px;min-height:14px}
@@ -1224,9 +1228,11 @@ async function aceitar(p,papel){
 async function recusar(id){try{await B.ff.deleteDoc(B.ff.doc(B.fs,'pedidos',id))}catch{flash('Não consegui recusar. Tente de novo.')}}
 async function mudarPapel(id,papel){try{await B.ff.updateDoc(B.ff.doc(B.fs,'membros',id),{papel})}catch{flash('Não consegui mudar. Tente de novo.')}}
 async function removerMembro(id){try{await B.ff.deleteDoc(B.ff.doc(B.fs,'membros',id))}catch{flash('Não consegui remover. Tente de novo.')}}
+function splashHTML(){const d=(/ d="([^"]+)"/.exec(LOGO)||[])[1]||'';
+  return `<div class="splash" role="status" aria-label="Abrindo o Clave"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="spg" x1="0" x2="1"><stop offset="0" style="stop-color:var(--s1,#22d3ee)"/><stop offset="1" style="stop-color:var(--s2,#2563eb)"/></linearGradient></defs><path pathLength="100" d="${d}"/></svg><b>Clave</b></div>`}
 const LOGO='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M10 52 C11.7 52.0 17.0 53.7 20 52 C23.0 50.3 25.3 40.7 28 42 C30.7 43.3 33.2 63.3 36 60 C38.8 56.7 42.0 18.7 45 22 C48.0 25.3 51.0 77.7 54 80 C57.0 82.3 60.2 39.7 63 36 C65.8 32.3 68.3 56.2 71 58 C73.7 59.8 75.8 48.0 79 47 C82.2 46.0 88.2 51.2 90 52" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function gateHTML(){
-  if(!S.authReady) return `<div class="gate"><div class="gate-logo loading">${LOGO}</div><p class="muted">Carregando…</p></div>`;
+  if(!S.authReady) return splashHTML();
   if(S.uid&&!S.member){
     return `<div class="gate"><div class="gate-logo">${LOGO}</div>
       ${S.pedido?`<h1>Pedido enviado</h1><p class="muted">Assim que o responsável do ministério aceitar, as cifras aparecem aqui sozinhas.</p>`
