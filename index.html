@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Cifras do ministério de louvor, com troca de tom, repertório dos cultos e modo ao vivo.">
 <meta name="theme-color" content="#16171c">
-<meta name="clave-build" content="2026-12-05i">
+<meta name="clave-build" content="2026-12-05j">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -49,7 +49,8 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;letter-spacing:-.025em;tex
 .muted{color:var(--muted)}
 .eyebrow{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.02em}
 /* faixa ao vivo */
-.livebar{position:sticky;top:var(--st);z-index:30;display:none;background:var(--live);color:#fff;font-size:14px}
+.livebar{position:fixed;top:var(--st);left:0;right:0;z-index:36;display:none;background:var(--live);color:#fff;font-size:14px}
+body.aovivo:not(.songmode) main#app{padding-top:52px}
 .livebar.on{display:block}
 .livebar .wrap{display:flex;align-items:center;gap:10px;min-height:44px;padding-top:6px;padding-bottom:6px}
 .livebar .dot{width:8px;height:8px;border-radius:50%;background:#fff;animation:pulse 1.6s infinite;flex:0 0 auto}
@@ -1425,6 +1426,7 @@ function followLive(){
 }
 function renderLive(){
   const el=$('#livebar');if(S.view==='song')requestAnimationFrame(layoutSong);
+  document.body.classList.toggle('aovivo',liveActive());
   if(!liveActive()){el.className='livebar';el.innerHTML='';return}
   const L=S.live,song=S.songs.get(L.songId);
   const mine=S.broadcast&&L.by===S.uid;
