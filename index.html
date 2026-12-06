@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Cifras do ministério de louvor, com troca de tom, repertório dos cultos e modo ao vivo.">
 <meta name="theme-color" content="#16171c">
-<meta name="clave-build" content="2026-12-05g">
+<meta name="clave-build" content="2026-12-05h">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -200,7 +200,7 @@ body.stage .dock::after{display:none}
 .cultos,.cards,.list,.items{grid-template-columns:minmax(0,1fr)}
 .cultos>li,.cards>li{min-width:0}
 /* listas longas: o celular só desenha as linhas que estão na tela */
-.cards>li{content-visibility:auto;contain-intrinsic-size:auto 72px}
+html:not(.ios) .cards>li{content-visibility:auto;contain-intrinsic-size:auto 72px}
 html,body{overflow-x:hidden;max-width:100%;touch-action:pan-x pan-y}
 button,a,input,select,textarea,label{touch-action:manipulation}
 .sheetbox{touch-action:pan-y}
@@ -299,7 +299,7 @@ html.claro.acc-claro .datebox.ring::before{background:conic-gradient(rgba(23,24,
 /* movimento suave: entrada de tela, toque nos botões, carregando e respiração */
 @keyframes viewIn{from{opacity:var(--vo,0);transform:translate(var(--vx,0px),var(--vy,10px))}}
 #app.enter.lado>*{animation-delay:0s!important;animation-duration:.24s!important}
-.saindo{position:fixed;inset:0;z-index:38;pointer-events:none;overflow:hidden;background:var(--bg);box-shadow:-24px 0 48px rgba(0,0,0,.45);transition:transform .34s cubic-bezier(.3,.7,.15,1),opacity .34s;will-change:transform}
+.saindo{position:fixed;inset:0;z-index:38;pointer-events:none;overflow:hidden;background:var(--bg);box-shadow:-24px 0 48px rgba(0,0,0,.45);transition:transform .32s cubic-bezier(.3,.7,.15,1);contain:strict}
 .saindo.vai{transform:translateX(102%)}
 @media (prefers-reduced-motion:reduce){.saindo{display:none}}
 #app.enter>*:not(.facilsave):not(.fab):not(.facilsp):not(.farw):not(.fzone){animation:viewIn .32s cubic-bezier(.2,.8,.2,1) both}
@@ -1397,6 +1397,9 @@ async function checkUpdate(){if(updShown||!BUILD||!navigator.onLine||Date.now()-
       d.innerHTML=`<span>Tem novidade no Clave</span><button type="button" data-act="upd-go">Atualizar</button><button type="button" class="x" data-act="upd-no" aria-label="Agora não">${ic('x')}</button>`;document.body.appendChild(d)}}catch{}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 window.addEventListener('load',()=>setTimeout(checkUpdate,4000));setInterval(checkUpdate,30*60000);
+function guardaErro(msg,extra){try{const L=store.get('cifras:erros',[]);L.unshift({t:Date.now(),m:String(msg).slice(0,240),x:String(extra||'').slice(0,300),v:S.view,b:BUILD});store.set('cifras:erros',L.slice(0,15))}catch{}}
+window.addEventListener('error',e=>guardaErro(e.message,(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+' '+((e.error&&e.error.stack)||'').split('\n').slice(1,3).join(' | ')));
+window.addEventListener('unhandledrejection',e=>{const r=e.reason;const m=r&&(r.message||r.code)||String(r);if(/permission|network|offline|unavailable|Failed to fetch/i.test(m))return;guardaErro('promessa: '+m,r&&r.stack?r.stack.split('\n').slice(0,2).join(' | '):'')});
 const SO_OK=/^(Culto salvo|Música posta no culto|Link copiado|Finalizada|Desfeito|Cifra excluída|Culto excluído|Notificações (ativadas|desligadas) neste aparelho|Sugestão enviada.*|.* PDFs prontos)$/;
 function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');const so=SO_OK.test(String(t));d.className='toast'+(so?' so':'');d.setAttribute('role','status');if(so){d.setAttribute('aria-label',t);d.innerHTML=ic('check')}else d.innerHTML=ic('check')+' '+esc(t);document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 function flash(t){S.err=t;render();setTimeout(()=>{if(S.err===t){S.err='';render()}},6000)}
@@ -1439,11 +1442,16 @@ function fotoSaida(){
     w.className='saindo'+(document.body.classList.contains('songmode')?' songmode':'');w.setAttribute('aria-hidden','true');
     const c=app.cloneNode(true);c.removeAttribute('id');c.classList.remove('enter','lado');
     c.style.cssText=`position:absolute;margin:0;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;overflow:hidden;box-sizing:border-box;padding:${cs.padding};display:${cs.display};flex-direction:${cs.flexDirection};gap:${cs.gap}`;
-    w.appendChild(c);const br=$('#bottomroot');if(br&&br.firstElementChild){const cb=br.cloneNode(true);cb.removeAttribute('id');w.appendChild(cb)}
+    {const o=[...app.querySelectorAll('iframe,video,audio,canvas')],k=[...c.querySelectorAll('iframe,video,audio,canvas')];k.forEach((el,i)=>{const d=document.createElement('div');const b=o[i]?o[i].getBoundingClientRect():{width:0,height:0};d.style.cssText=`width:${b.width}px;height:${b.height}px;background:#000;border-radius:12px`;el.replaceWith(d)})}
+    c.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
+    w.dataset.t=Date.now();w.appendChild(c);const br=$('#bottomroot');if(br&&br.firstElementChild){const cb=br.cloneNode(true);cb.removeAttribute('id');w.appendChild(cb)}
     document.body.appendChild(w);const s0=app.querySelector('.sheetbox'),s1=c.querySelector('.sheetbox');if(s0&&s1)s1.scrollTop=s0.scrollTop;
     return w}catch{return null}}
-function soltaSaida(w){if(!w)return;requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.add('vai')));setTimeout(()=>w.remove(),420)}
-function go(view){const NV0={songs:0,cultos:0,culto:1,song:2,edit:3},w0=(NV0[view]??0)<(NV0[S.view]??0)&&view!==S.view?fotoSaida():null;stopScroll();if(view!=='song'&&S.stage){S.stage=false;document.body.classList.remove('stage');try{document.fullscreenElement&&document.exitFullscreen()}catch{}}document.body.classList.remove('picking');if(view!=='edit'){S.selW=null;$('#bottomroot').innerHTML=''}const NV={songs:0,cultos:0,culto:1,song:2,edit:3},volta=(NV[view]??0)<(NV[S.view]??0);S.scrollMem=S.scrollMem||{};if(S.view==='songs'||S.view==='cultos'||S.view==='culto')S.scrollMem[S.view+(S.view==='culto'?S.cultoId:'')]=scrollY;
+function soltaSaida(w){if(!w)return;const fim=()=>{try{w.remove()}catch{}};setTimeout(fim,600);
+  try{if(w.animate){const a=w.animate([{transform:'translateX(0)'},{transform:'translateX(102%)'}],{duration:320,easing:'cubic-bezier(.3,.7,.15,1)',fill:'forwards'});a.onfinish=fim;a.oncancel=fim}else{requestAnimationFrame(()=>w.classList.add('vai'))}}catch{fim()}}
+function limpaSaida(){document.querySelectorAll('.saindo').forEach(x=>{if(Date.now()-(+x.dataset.t||0)>700)x.remove()})}
+function go(view){const NV0={songs:0,cultos:0,culto:1,song:2,edit:3},w0=(NV0[view]??0)<(NV0[S.view]??0)&&view!==S.view?fotoSaida():null;try{goIn(view,w0)}finally{if(w0&&w0.isConnected&&!w0.getAnimations?.().length)soltaSaida(w0)}}
+function goIn(view,w0){stopScroll();if(view!=='song'&&S.stage){S.stage=false;document.body.classList.remove('stage');try{document.fullscreenElement&&document.exitFullscreen()}catch{}}document.body.classList.remove('picking');if(view!=='edit'){S.selW=null;$('#bottomroot').innerHTML=''}const NV={songs:0,cultos:0,culto:1,song:2,edit:3},volta=(NV[view]??0)<(NV[S.view]??0);S.scrollMem=S.scrollMem||{};if(S.view==='songs'||S.view==='cultos'||S.view==='culto')S.scrollMem[S.view+(S.view==='culto'?S.cultoId:'')]=scrollY;
   S.view=view;S.confirmDel=false;S.sheet=null;S.organize=false;render();const k=view+(view==='culto'?S.cultoId:'');const alvo=volta&&S.scrollMem[k]?S.scrollMem[k]:0;window.scrollTo(0,alvo);soltaSaida(w0);if(alvo){let n=0;const de=()=>{if(S.view!==view)return;if(Math.abs(scrollY-alvo)>2)window.scrollTo(0,alvo);if(++n<8)requestAnimationFrame(de)};requestAnimationFrame(de)}}
 function openSong(id,keyStr,ctx,fromLive){
   const s=S.songs.get(id); if(!s) return;
@@ -1474,7 +1482,7 @@ function skelHTML(n){return `<ul class="skel" aria-label="Carregando">${'<li><i>
 function render(){
   if(S.view!=='edit'&&document.body.classList.contains('picking'))document.body.classList.remove('picking');
   if(S.pubId){renderPublico();return}
-  renderLive();
+  limpaSaida();renderLive();
   if(B.mode!=='demo'&&(!S.authReady||!S.member)){
     document.body.classList.remove('songmode');stopScroll();
     $('#app').innerHTML=(S.err?`<p class="note err" role="alert">${esc(S.err)}</p>`:'')+gateHTML();$('#bottomroot').innerHTML='';
@@ -1959,6 +1967,7 @@ function renderBottom(){
 }
 /* ===== Foto de perfil (guardada neste aparelho) ===== */
 const fotoKey=()=>'cifras:foto:'+(S.uid||'eu');
+try{if(/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('ios')}catch{}
 const FOTO_URL=new Map();
 function fotoUrl(d){if(!d||!/^data:/.test(d))return d||'';let u=FOTO_URL.get(d);if(u)return u;
   try{const i=d.indexOf(','),mime=(/^data:([^;,]+)/.exec(d)||[])[1]||'image/jpeg',bin=atob(d.slice(i+1)),a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);u=URL.createObjectURL(new Blob([a],{type:mime}))}catch{u=d}
@@ -2035,6 +2044,10 @@ function renderOverlay(){
       <div class="setrow"><div class="l"><b>Controles da cifra</b><span>Onde fica o balão do tom</span></div><div class="seg">${[['top','Em cima'],['bottom','Embaixo']].map(([v,l])=>`<button data-act="ctlpos" data-v="${v}" aria-pressed="${(P.ctlPos||'top')===v}">${l}</button>`).join('')}</div></div>
       <div class="setrow"><div class="l"><b>Velocidade da rolagem</b></div><input type="range" id="speed" min="5" max="90" value="${P.speed}" aria-label="Velocidade da rolagem"></div>
     </div>`;
+  } else if(S.sheet==='erros'){
+    const L=store.get('cifras:erros',[]);
+    body=`<h2>Erros neste aparelho</h2>${L.length?`<ul class="avlist">${L.map(x=>`<li><button type="button" tabindex="-1"><span class="avt"><b>${esc(x.m)}</b><span>${esc(new Date(x.t).toLocaleString('pt-BR'))} · tela ${esc(x.v||'')} · ${esc(x.b||'')}</span><span style="font-family:var(--f-mono);font-size:11px">${esc(x.x||'')}</span></span></button></li>`).join('')}</ul>`:'<p class="empty">Nenhum erro.</p>'}
+    <button class="btn" data-act="erros-limpar" style="width:100%;margin-top:6px">Limpar lista</button>`;
   } else if(S.sheet==='avisos'){
     const L=meusAvisos(),v=S.avVistoAntes||0;
     body=`<h2>Avisos</h2>
@@ -2060,6 +2073,7 @@ function renderOverlay(){
       <div class="l"><b>${fotoAtual()?'Sua foto':'Adicionar foto'}</b><span>Fica no seu cadastro, em qualquer aparelho</span></div>
       <div class="fotobtns"><button class="btn" data-act="foto-pick">${fotoAtual()?'Trocar':'Escolher'}</button>${fotoAtual()?`<button class="btn ghost" data-act="foto-del" aria-label="Tirar a foto">Tirar</button>`:''}</div></div>
     ${S.demo?'':avisosConta()}
+    ${S.isDev&&store.get('cifras:erros',[]).length?`<div class="setrow"><div class="l"><b>Erros neste aparelho</b><span>${store.get('cifras:erros',[]).length} registrados. Mande print pro suporte.</span></div><button class="btn" data-act="sheet" data-s="erros">Ver</button></div>`:''}
     <div style="height:14px"></div>
     ${S.isDev?`<button class="btn primary" data-act="sheet" data-s="pessoas" style="width:100%;margin-bottom:8px">${ic('user')} Pessoas${(S.pedidos||[]).length?` · ${S.pedidos.length} ${S.pedidos.length===1?'pedido':'pedidos'}`:''}</button>`:''}
     <div class="set" style="margin-top:10px">
@@ -2867,6 +2881,7 @@ document.addEventListener('click',async ev=>{
     case 'stage': setStage(!S.stage);break;
     case 'sol': P.sol=!P.sol;saveP();render();break;
     case 'sheet': S.sheet=b.dataset.s;if(S.sheet==='avisos'){S.avVistoAntes=store.get('cifras:avvisto',0);store.set('cifras:avvisto',Date.now());avisosMudou()}if(S.sheet==='conta')pushChecar().then(()=>{if(S.sheet==='conta')renderOverlay()});renderOverlay();break;
+    case 'erros-limpar': store.set('cifras:erros',[]);S.sheet='conta';renderOverlay();break;
     case 'aviso-abrir': abrirAviso(meusAvisos()[+b.dataset.i]);break;
     case 'push-on': pushAtivar();break;
     case 'push-off': pushDesativar();break;
@@ -2962,7 +2977,7 @@ document.addEventListener('click',async ev=>{
     case 'new-culto':{const id=db.newId('cultos');const t=new Date();
       if(await guard(db.setCulto(id,{name:'Culto de '+t.toLocaleDateString('pt-BR',{weekday:'long'}),date:todayStr(),items:[],updatedAt:Date.now(),criadoPor:S.uid||null,criadoNome:(S.member&&S.member.nome)||null}))){marcarVisto(id);S.cultoId=id;S.cedit=true;S.pq='';go('culto');setTimeout(()=>{const n=$('#c-name');if(n){n.focus();n.select()}},80)}break}
     case 'open-culto':{marcarVisto(b.dataset.id);S.cultoId=b.dataset.id;S.cedit=false;S.organize=false;
-      const db0=b.querySelector('.datebox');if(db0&&document.startViewTransition&&!S.vtOn&&!matchMedia('(prefers-reduced-motion:reduce)').matches){S.vtOn=true;db0.style.viewTransitionName='cdb';b.style.viewTransitionName='ccard';
+      const db0=b.querySelector('.datebox');if(db0&&document.startViewTransition&&!S.vtOn&&!ehIOS()&&!matchMedia('(prefers-reduced-motion:reduce)').matches){S.vtOn=true;db0.style.viewTransitionName='cdb';b.style.viewTransitionName='ccard';
         const vt=document.startViewTransition(()=>{S.semEnter=true;go('culto');const d1=$('.chead .datebox');if(d1)d1.style.viewTransitionName='cdb';const h1=$('.chead');if(h1)h1.style.viewTransitionName='ccard'});
         const fimVt=()=>{S.vtOn=false;document.querySelectorAll('[style*=view-transition-name]').forEach(x=>x.style.viewTransitionName='')};vt.finished.then(fimVt,fimVt);setTimeout(()=>{if(S.vtOn){try{vt.skipTransition()}catch{}fimVt()}},1200);break}
       go('culto');break}
