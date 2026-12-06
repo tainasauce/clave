@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Cifras do ministério de louvor, com troca de tom, repertório dos cultos e modo ao vivo.">
 <meta name="theme-color" content="#16171c">
-<meta name="clave-build" content="2026-12-05e">
+<meta name="clave-build" content="2026-12-05f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -199,6 +199,8 @@ body.stage .dock::after{display:none}
 .tl .culto.past{opacity:1}.tl.old .culto>*{opacity:.6}
 .cultos,.cards,.list,.items{grid-template-columns:minmax(0,1fr)}
 .cultos>li,.cards>li{min-width:0}
+/* listas longas: o celular só desenha as linhas que estão na tela */
+.cards>li{content-visibility:auto;contain-intrinsic-size:auto 72px}
 html,body{overflow-x:hidden;max-width:100%;touch-action:pan-x pan-y}
 button,a,input,select,textarea,label{touch-action:manipulation}
 .sheetbox{touch-action:pan-y}
@@ -256,7 +258,7 @@ body.stage .dock button{pointer-events:auto;box-shadow:0 8px 24px -8px rgba(0,0,
 .dock .upnext{font-size:12px;color:var(--muted);text-align:center;margin:0 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* folha inferior (bottom sheet) */
 .scrim{position:fixed;inset:0;z-index:40;background:rgba(10,16,12,.42);display:flex;align-items:flex-end;justify-content:center;animation:fade .18s ease}
-.panel{width:100%;max-width:560px;background:var(--surface);border-radius:24px 24px 0 0;padding:10px 20px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.2);animation:up .42s cubic-bezier(.2,.85,.3,1);max-height:88%;overflow:auto}
+.panel{width:100%;max-width:560px;background:var(--surface);border-radius:24px 24px 0 0;padding:10px 20px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.2);animation:up .32s cubic-bezier(.2,.85,.3,1);max-height:88%;overflow:auto}
 .panel .grab{width:42px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
 .panel{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 /* folhas: altura pela área visível de verdade do celular, para o fim (Excluir/Cancelar) sempre aparecer */
@@ -722,6 +724,7 @@ html.claro.acc-claro :is(.btn.primary,.fab,.chip2[aria-pressed="true"],.favtog[a
 .titlebox .editbtn{right:48px}
 .titlebox.comedit h1::before{content:'';float:right;width:92px;height:30px;margin-top:-8px}
 .titlebox .tbfl{float:left;width:92px;height:30px;margin-top:-8px}
+.titlebox.comedit h1{text-wrap:wrap}
 @media(min-width:700px){.titlebox.comedit h1::before,.titlebox .tbfl{display:none}}
 body.stage .titlebox .sharebtn{display:none}
 .pubbrand{display:flex;align-items:center;gap:8px;font:800 15px var(--f-display);color:var(--muted);margin:0 0 10px}
