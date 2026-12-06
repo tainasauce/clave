@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Cifras do ministério de louvor, com troca de tom, repertório dos cultos e modo ao vivo.">
 <meta name="theme-color" content="#16171c">
-<meta name="clave-build" content="2026-12-05h">
+<meta name="clave-build" content="2026-12-05i">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1855,10 +1855,10 @@ function navSong(d){
   document.addEventListener('touchstart',e=>{
     const pn=e.target.closest&&e.target.closest('#overlay .panel');if(!pn||e.touches.length!==1){p=null;return}
     const y=e.touches[0].clientY,topo=y-pn.getBoundingClientRect().top<56;
-    if(!topo&&(pn.scrollTop>0||e.target.closest('input,textarea,select,.mix,.pinpad'))){p=null;return}
+    if(!topo||pn.scrollTop>0||e.target.closest('input,textarea,select')){p=null;return} /* só fecha arrastando pela alça/topo da folha */
     p=pn;y0=y;dy=0;t0=Date.now();ok=false},{passive:true});
   document.addEventListener('touchmove',e=>{if(!p)return;dy=e.touches[0].clientY-y0;
-    if(!ok){if(dy>10&&p.scrollTop<=0)ok=true;else{if(dy<-4)p=null;return}}
+    if(!ok){if(dy>10)ok=true;else{if(dy<-4)p=null;return}}
     p.classList.add('arrastando');p.style.transform=`translateY(${Math.max(0,dy)}px)`;const sc=p.parentElement;if(sc)sc.style.opacity=String(Math.max(.35,1-dy/600))},{passive:true});
   const fim=()=>{if(!p)return;const pn=p;p=null;if(!ok)return;pn.classList.remove('arrastando');pn.classList.add('solta');
     const v=dy/Math.max(1,Date.now()-t0),sc=pn.parentElement;
