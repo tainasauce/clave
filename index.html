@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Cifras do ministério de louvor, com troca de tom, repertório dos cultos e modo ao vivo.">
 <meta name="theme-color" content="#16171c">
-<meta name="clave-build" content="2026-12-05d">
+<meta name="clave-build" content="2026-12-05e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -295,7 +295,8 @@ html.claro.acc-claro .datebox.ring::before{background:conic-gradient(rgba(23,24,
 #ptr.carregando svg path{animation:onda 1.1s cubic-bezier(.6,0,.4,1) infinite}
 @keyframes onda{0%{stroke-dashoffset:100}50%{stroke-dashoffset:0}100%{stroke-dashoffset:-100}}
 /* movimento suave: entrada de tela, toque nos botões, carregando e respiração */
-@keyframes viewIn{from{opacity:0;transform:translate(var(--vx,0px),var(--vy,10px))}}
+@keyframes viewIn{from{opacity:var(--vo,0);transform:translate(var(--vx,0px),var(--vy,10px))}}
+#app.enter.lado>*{animation-delay:0s!important;animation-duration:.24s!important}
 #app.enter>*:not(.facilsave):not(.fab):not(.facilsp):not(.farw):not(.fzone){animation:viewIn .32s cubic-bezier(.2,.8,.2,1) both}
 #app.enter>*:nth-child(2){animation-delay:.03s}#app.enter>*:nth-child(3){animation-delay:.06s}#app.enter>*:nth-child(n+4){animation-delay:.09s}
 .btn,.chip2,.fab,.nav,.icon,.kbig,.palette button,.steps button,.colors button,.acct,.back,.ref{transition:transform .14s cubic-bezier(.2,.8,.2,1),filter .14s,background-color .2s,box-shadow .2s}
@@ -687,6 +688,7 @@ body.facil .pl-line.cur{padding:4px 6px;margin-left:-6px;margin-right:-6px;backg
 /* capa do vídeo do YouTube no lugar das iniciais (só a capa oficial do vídeo; sem internet volta às iniciais) */
 .capa .capaimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}
 .capa .capaimg.ok{opacity:1}
+.capa .capaimg.ja{transition:none}
 /* ===== Modo claro do app todo: só troca os fundos e textos; a cor escolhida continua ===== */
 html.claro{--bg:#f4f3f7;--surface:#ffffff;--raise:#ffffff;--ink:#17181d;--muted:#6a6c78;--line:rgba(20,20,40,.09);--soft:#ebeaf0;--tint:#eeedf2;
   --hl:inset 0 1px 0 rgba(255,255,255,.6);--shadow:0 1px 0 rgba(255,255,255,.8) inset,0 10px 28px -16px rgba(30,30,60,.28);--glass:rgba(255,255,255,.8);color-scheme:light}
@@ -1421,12 +1423,14 @@ function renderLive(){
 }
 
 /* ================= Navegação ================= */
-function go(view){stopScroll();if(view!=='song'&&S.stage){S.stage=false;document.body.classList.remove('stage');try{document.fullscreenElement&&document.exitFullscreen()}catch{}}document.body.classList.remove('picking');if(view!=='edit'){S.selW=null;$('#bottomroot').innerHTML=''}S.view=view;S.confirmDel=false;S.sheet=null;S.organize=false;render();window.scrollTo(0,0)}
+function go(view){stopScroll();if(view!=='song'&&S.stage){S.stage=false;document.body.classList.remove('stage');try{document.fullscreenElement&&document.exitFullscreen()}catch{}}document.body.classList.remove('picking');if(view!=='edit'){S.selW=null;$('#bottomroot').innerHTML=''}const NV={songs:0,cultos:0,culto:1,song:2,edit:3},volta=(NV[view]??0)<(NV[S.view]??0);S.scrollMem=S.scrollMem||{};if(S.view==='songs'||S.view==='cultos'||S.view==='culto')S.scrollMem[S.view+(S.view==='culto'?S.cultoId:'')]=scrollY;
+  S.view=view;S.confirmDel=false;S.sheet=null;S.organize=false;render();const k=view+(view==='culto'?S.cultoId:'');const alvo=volta&&S.scrollMem[k]?S.scrollMem[k]:0;window.scrollTo(0,alvo);if(alvo){let n=0;const de=()=>{if(S.view!==view)return;if(Math.abs(scrollY-alvo)>2)window.scrollTo(0,alvo);if(++n<8)requestAnimationFrame(de)};requestAnimationFrame(de)}}
 function openSong(id,keyStr,ctx,fromLive){
   const s=S.songs.get(id); if(!s) return;
   S.song={id,...s};S.ctx=ctx||null;S.sheet=null;
   S.target=keyStr?parseKey(keyStr).idx:parseKey(s.key).idx;
   if(!fromLive) stopScroll();
+  S.scrollMem=S.scrollMem||{};if(S.view==='songs'||S.view==='cultos'||S.view==='culto')S.scrollMem[S.view+(S.view==='culto'?S.cultoId:'')]=scrollY;
   S.view='song';render();window.scrollTo(0,0);
   if(!fromLive) maybeBroadcast();
 }
@@ -1467,7 +1471,7 @@ function render(){
   if(S.view==='culto'&&S.cultoId){const c=S.cultos.get(S.cultoId),vot=new Set((c&&c.votados)||[]);S.votVistos=S.votVistos||{};const prev=S.votVistos[S.cultoId];
     if(prev&&vkey===S.lastVkey)for(const id of vot)if(!prev.has(id))setTimeout(()=>voarCoracao(heartR[id],id),60);S.votVistos[S.cultoId]=vot}
   if(vkey!==S.lastVkey&&S.semEnter){S.semEnter=false;S.lastVkey=vkey}
-  if(vkey!==S.lastVkey){const a=$('#app');const NV={songs:0,cultos:0,culto:1,song:2,edit:3},pv=(S.lastVkey||'').split('|')[0],dn=NV[S.view]??0,dp=NV[pv]??0;a.style.setProperty('--vx',!S.lastVkey||dn===dp?'0px':dn>dp?'28px':'-28px');a.style.setProperty('--vy',!S.lastVkey||dn===dp?'10px':'0px');a.classList.remove('enter');void a.offsetWidth;a.classList.add('enter');clearTimeout(S.enterT);S.enterT=setTimeout(()=>a.classList.remove('enter'),700);S.lastVkey=vkey}
+  if(vkey!==S.lastVkey){const a=$('#app');const NV={songs:0,cultos:0,culto:1,song:2,edit:3},pv=(S.lastVkey||'').split('|')[0],dn=NV[S.view]??0,dp=NV[pv]??0;a.style.setProperty('--vx',!S.lastVkey||dn===dp?'0px':dn>dp?'28px':'-28px');a.style.setProperty('--vy',!S.lastVkey||dn===dp?'10px':'0px');const lado=!!S.lastVkey&&dn!==dp;a.style.setProperty('--vo',lado?'.55':'0');a.classList.toggle('lado',lado);a.classList.remove('enter');void a.offsetWidth;a.classList.add('enter');clearTimeout(S.enterT);S.enterT=setTimeout(()=>a.classList.remove('enter'),700);S.lastVkey=vkey}
   {const tk=S.view==='song'&&S.song?S.song.id+':'+S.target:null;if(tk&&S.lastTk&&tk!==S.lastTk&&tk.split(':')[0]===S.lastTk.split(':')[0]){const sb=$('.sheetbox');if(sb){sb.classList.remove('roll');void sb.offsetWidth;sb.classList.add('roll');setTimeout(()=>sb.classList.remove('roll'),600)}}S.lastTk=tk}
   S.lastSong=S.view==='song'&&S.song?S.song.id:null;
   const sb1=$('.sheetbox');if(sb1&&keep) sb1.scrollTop=keep;
@@ -1497,6 +1501,8 @@ function nextCulto(){
 const favKey=()=>'cifras:favs:'+(S.uid||'eu');
 function favSet(){if(!S.favs)S.favs=new Set(store.get(favKey(),[]));return S.favs}
 function isFav(id){return favSet().has(id)}
+const CAPA_OK=new Set(),CAPA_RUIM=new Set();
+function capaCarregou(im,yt){if(im.naturalWidth<=120){CAPA_RUIM.add(yt);im.remove()}else{CAPA_OK.add(yt);im.classList.add('ok')}}
 function vib(ms){try{if(navigator.vibrate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)navigator.vibrate(ms||10)}catch{}}
 function toggleFav(id){vib(12);
   const f=new Set(favSet());f.has(id)?f.delete(id):f.add(id);S.favs=f;const ids=[...f];store.set(favKey(),ids);
@@ -1518,7 +1524,7 @@ function capa(s){
     `<i style="width:80px;height:18px;border-radius:0;left:-14px;top:${16+j*4}px;transform:rotate(-35deg);background:${fg}"></i>`][v];
   const ini=String(s.title||'?').trim().split(/\s+/).filter(w=>w.length>1||/^[A-ZÀ-Ú]$/i.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'♪';
   const yt=(s.refs||[]).map(r=>ytId(r.url)).find(Boolean);
-  return `<span class="capa" aria-hidden="true" style="background:${bg}">${shapes}<b>${esc(ini)}</b>${yt?`<img class="capaimg" src="https://i.ytimg.com/vi/${yt}/mqdefault.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="if(this.naturalWidth<=120)this.remove();else this.classList.add('ok')" onerror="this.remove()">`:''}</span>`;
+  return `<span class="capa" aria-hidden="true" style="background:${bg}">${shapes}<b>${esc(ini)}</b>${yt&&!CAPA_RUIM.has(yt)?(CAPA_OK.has(yt)?`<img class="capaimg ok ja" src="https://i.ytimg.com/vi/${yt}/mqdefault.jpg" alt="" referrerpolicy="no-referrer">`:`<img class="capaimg" src="https://i.ytimg.com/vi/${yt}/mqdefault.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="capaCarregou(this,'${yt}')" onerror="CAPA_RUIM.add('${yt}');this.remove()">`):''}</span>`;
 }
 /* ===== Links de referência + mini player do YouTube ===== */
 function parseRefs(t){return String(t).split('\n').map(l=>{const m=/(https?:\/\/\S+)/.exec(l);return m?{url:m[1],label:l.replace(m[1],'').trim().slice(0,40)}:null}).filter(Boolean).slice(0,6)}
@@ -1847,7 +1853,7 @@ function navSong(d){
     if(el&&el.classList.contains('pronto')){vai=true;el.style.transform='translateY(80px)';el.classList.add('carregando');
       /* atualiza sem recarregar a página: confere versão nova (mostra o aviso "Tem novidade") e redesenha */
       const r=navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration().then(g=>g&&g.update()).catch(()=>{}):Promise.resolve();
-      updLast=0;Promise.all([r,checkUpdate().catch(()=>{}),new Promise(ok=>setTimeout(ok,900))]).then(()=>{render();vai=false;const e=el;el=null;if(e){e.style.transition='transform .3s,opacity .3s';e.style.transform='translateY(-70px)';e.style.opacity='0';setTimeout(()=>e.remove(),320)}})}
+      updLast=0;Promise.all([r,checkUpdate().catch(()=>{}),new Promise(ok=>setTimeout(ok,900))]).then(()=>{vai=false;const e=el;el=null;if(e){e.style.transition='transform .3s,opacity .3s';e.style.transform='translateY(-70px)';e.style.opacity='0';setTimeout(()=>e.remove(),320)}})}
     else some()},{passive:true});
 })();
 /* ===== Tela cheia: só a cifra e o Rolar ===== */
