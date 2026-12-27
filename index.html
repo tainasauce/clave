@@ -1152,7 +1152,7 @@ function subscribe(){
   B.unsubs.push(ff.onSnapshot(ff.collection(fs,'sugestoes'),s=>{S.sug=s.docs.map(d=>({id:d.id,...d.data()}));sugMudou();checarVotos()},()=>{}));
   B.unsubs.push(ff.onSnapshot(ff.collection(fs,'votos'),s=>{S.votos=s.docs.map(d=>({id:d.id,...d.data()}));sugMudou();checarVotos()},()=>{}));
   B.unsubs.push(ff.onSnapshot(ff.doc(fs,'avisos','feed'),s=>{S.feed=s.exists()?(s.data().itens||[]):[];avisosMudou()},()=>{}));
-  if(S.uid)B.unsubs.push(ff.onSnapshot(ff.doc(fs,'push',S.uid),s=>{S.push=s.exists()?s.data():null;if(S.sheet==='conta'||S.sheet==='avisos')renderOverlay()},()=>{}));
+  if(S.uid)B.unsubs.push(ff.onSnapshot(ff.doc(fs,'push',S.uid),s=>{S.push=s.exists()?s.data():null;avisosMudou();if(S.sheet==='conta')renderOverlay()},()=>{}));
   B.unsubs.push(ff.onSnapshot(ff.doc(fs,'config','clave'),s=>{if(s.exists()&&s.data().membros)S.nMembros=s.data().membros;S.vapid=s.exists()?s.data().vapid||null:null;S.votoTeste=s.exists()?s.data().teste||null:null;sugMudou()},()=>{}));
   B.unsubs.push(ff.onSnapshot(ff.collection(fs,'fotos'),s=>{S.fotos=Object.fromEntries(s.docs.map(d=>[d.id,d.data().img||'']));fotosMudaram()},()=>{}));
   B.unsubs.push(ff.onSnapshot(ff.doc(fs,'live','atual'),s=>{
@@ -1607,7 +1607,9 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredIns
 /* ===== Avisos: sininho + notificações no celular (o robô no GitHub grava avisos/feed e manda o push) ===== */
 const AV_TIPOS={dias3:['Culto em 3 dias','Lembrete 3 dias antes',true],hoje:['Culto hoje','No dia do culto, de manhã',true],culto:['Culto novo','Quando alguém cria um culto',true],sug:['Sugestões','Quando sugerem uma música',true],entrou:['Votação','Quando uma sugestão entra no culto',true],musica:['Músicas novas','Quando alguém adiciona uma cifra',false],pedido:['Pedidos de acesso','Quem pediu pra entrar no Clave',true]};
 const AV_IC={dias3:'cal',hoje:'cal',culto:'cal',sug:'bulb',entrou:'heart',musica:'music',pedido:'user'};
-function meusAvisos(){const me=S.uid||'eu';return (S.feed||[]).filter(x=>x.ator!==me&&(!x.dev||S.isDev))}
+function avLimpo(){return Math.max(store.get('cifras:avlimpo',0),(S.push&&S.push.avLimpo)||0)}
+function meusAvisos(){const me=S.uid||'eu',limpo=avLimpo();return (S.feed||[]).filter(x=>x.ator!==me&&(!x.dev||S.isDev)&&(!limpo||(x.at||0)>limpo))}
+function limparAvisos(){const agora=Date.now();store.set('cifras:avlimpo',agora);store.set('cifras:avvisto',agora);S.avVistoAntes=agora;S.push={...(S.push||{}),avLimpo:agora};avisosMudou();toast('Avisos limpos');if(B.mode==='fb'&&S.uid)B.ff.setDoc(B.ff.doc(B.fs,'push',S.uid),{avLimpo:agora},{merge:true}).catch(()=>{})}
 function avNovos(){const v=store.get('cifras:avvisto',0);return meusAvisos().filter(x=>(x.at||0)>v).length}
 function bellHTML(){const n=avNovos();return `<button class="acct bellbtn" data-act="sheet" data-s="avisos" aria-label="Avisos${n?`, ${n} ${n===1?'novo':'novos'}`:''}">${ic('bell')}${n?`<i class="badge">${n>9?'9+':n}</i>`:''}</button>`}
 function avisosMudou(){const b=document.querySelector('.bellbtn');if(b)b.outerHTML=bellHTML();if(S.sheet==='avisos')renderOverlay()}
@@ -2057,8 +2059,8 @@ function renderOverlay(){
     <button class="btn" data-act="erros-limpar" style="width:100%;margin-top:6px">Limpar lista</button>`;
   } else if(S.sheet==='avisos'){
     const L=meusAvisos(),v=S.avVistoAntes||0;
-    body=`<h2>Avisos</h2>
-    ${L.length?`<ul class="avlist">${L.map((x,i)=>`<li><button data-act="aviso-abrir" data-i="${i}" class="${(x.at||0)>v?'novo':''}"><span class="avic">${ic(AV_IC[x.tipo]||'bell')}</span><span class="avt"><b>${esc(x.t||'')}</b><span>${esc(x.b||'')}</span></span><small>${avTempo(x.at||0)}</small></button></li>`).join('')}</ul>`:`<p class="empty" style="margin:8px 0 14px">Nenhum aviso por enquanto. Quando tiver culto novo, sugestão ou lembrete, aparece aqui.</p>`}
+    body=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h2 style="margin:0">Avisos</h2>${L.length?`<button class="btn ghost danger" data-act="avisos-limpar" style="padding:6px 10px" aria-label="Limpar todos os avisos">${ic('trash')} Limpar</button>`:''}</div>
+    ${L.length?`<ul class="avlist" style="margin-top:10px">${L.map((x,i)=>`<li><button data-act="aviso-abrir" data-i="${i}" class="${(x.at||0)>v?'novo':''}"><span class="avic">${ic(AV_IC[x.tipo]||'bell')}</span><span class="avt"><b>${esc(x.t||'')}</b><span>${esc(x.b||'')}</span></span><small>${avTempo(x.at||0)}</small></button></li>`).join('')}</ul>`:`<p class="empty" style="margin:8px 0 14px">Nenhum aviso por enquanto. Quando tiver culto novo, sugestão ou lembrete, aparece aqui.</p>`}
     ${S.pushEste?'':`<button class="btn" data-act="sheet" data-s="conta" style="width:100%;margin-top:6px">${ic('bell')} Receber no celular</button>`}`;
   } else if(S.sheet==='conta'){
     const m=S.member||{};
@@ -2890,6 +2892,7 @@ document.addEventListener('click',async ev=>{
     case 'sheet': S.sheet=b.dataset.s;if(S.sheet==='avisos'){S.avVistoAntes=store.get('cifras:avvisto',0);store.set('cifras:avvisto',Date.now());avisosMudou()}if(S.sheet==='conta')pushChecar().then(()=>{if(S.sheet==='conta')renderOverlay()});renderOverlay();break;
     case 'erros-limpar': store.set('cifras:erros',[]);S.sheet='conta';renderOverlay();break;
     case 'aviso-abrir': abrirAviso(meusAvisos()[+b.dataset.i]);break;
+    case 'avisos-limpar': if(b.dataset.confirm){limparAvisos()}else{b.dataset.confirm='1';b.innerHTML=ic('trash')+' Limpar tudo?';setTimeout(()=>{if(b.isConnected&&b.dataset.confirm){delete b.dataset.confirm;b.innerHTML=ic('trash')+' Limpar'}},4000)}break;
     case 'push-on': pushAtivar();break;
     case 'push-off': pushDesativar();break;
     case 'av-pref':{const k=b.dataset.k,v=!avPref(k);S.push={...(S.push||{}),prefs:{...((S.push&&S.push.prefs)||{}),[k]:v}};renderOverlay();if(B.mode==='fb'&&S.uid)B.ff.setDoc(B.ff.doc(B.fs,'push',S.uid),{prefs:{[k]:v}},{merge:true}).catch(()=>flash('Não consegui salvar. Tente de novo.'));break}
