@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Cifras do ministério de louvor, com troca de tom, repertório dos cultos e modo ao vivo.">
 <meta name="theme-color" content="#16171c">
 <meta name="clave-build" content="2026-12-06a">
@@ -1102,7 +1102,7 @@ function writeErr(e){
   if(code==='permission-denied'){flash('Você precisa entrar como editor para mudar as cifras.');S.canWrite=false;render()}
   else flash('Não foi possível salvar. Tente de novo.');
 }
-function fire(p){p.catch(writeErr);return Promise.resolve()}
+function fire(p){return p.catch(e=>{writeErr(e);throw e})}
 const db={
   newId(col){return B.mode==='fb'?B.ff.doc(B.ff.collection(B.fs,col)).id:col[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6)},
   async setSong(id,data){if(B.mode==='fb')return fire(B.ff.setDoc(B.ff.doc(B.fs,'songs',id),clean(data)));S.songs.set(id,data);demoSave();onData()},
@@ -1148,7 +1148,7 @@ function subscribe(){
   const ok=()=>{S.loaded=true;S.slow=false};
   B.unsubs.push(ff.onSnapshot(ff.collection(fs,'songs'),s=>{S.songs=new Map(s.docs.map(d=>[d.id,d.data()]));ok();onData()},fail));
   B.unsubs.push(ff.onSnapshot(ff.collection(fs,'cultos'),s=>{S.cultos=new Map(s.docs.map(d=>[d.id,d.data()]));ok();onData()},fail));
-  if(S.uid)B.unsubs.push(ff.onSnapshot(ff.doc(fs,'favs',S.uid),s=>{if(s.metadata.hasPendingWrites)return;if(s.exists()&&s.data().visual)temaDaConta(s.data().visual);if(s.exists()&&Array.isArray(s.data().capoOff)){S.capoOff=new Set(s.data().capoOff);for(const id of S.capoOff)store.set('cifras:capohide:'+id,true)}const ids=s.exists()?(s.data().ids||[]):store.get(favKey(),[]);S.favs=new Set(ids);store.set(favKey(),ids);if(S.view==='songs')renderList()},()=>{}));
+  if(S.uid)B.unsubs.push(ff.onSnapshot(ff.doc(fs,'favs',S.uid),s=>{if(s.metadata.hasPendingWrites)return;if(s.exists()&&s.data().visual)temaDaConta(s.data().visual);const ids=s.exists()?(s.data().ids||[]):store.get(favKey(),[]);S.favs=new Set(ids);store.set(favKey(),ids);if(S.view==='songs')renderList()},()=>{}));
   B.unsubs.push(ff.onSnapshot(ff.collection(fs,'sugestoes'),s=>{S.sug=s.docs.map(d=>({id:d.id,...d.data()}));sugMudou();checarVotos()},()=>{}));
   B.unsubs.push(ff.onSnapshot(ff.collection(fs,'votos'),s=>{S.votos=s.docs.map(d=>({id:d.id,...d.data()}));sugMudou();checarVotos()},()=>{}));
   B.unsubs.push(ff.onSnapshot(ff.doc(fs,'avisos','feed'),s=>{S.feed=s.exists()?(s.data().itens||[]):[];avisosMudou()},()=>{}));
@@ -1264,7 +1264,7 @@ function gateHTML(){
       ${su?'':'<button type="button" class="btn ghost" data-act="reset">Esqueci a senha</button>'}
     </form></div>`;
 }
-const avaP=m=>{const f=fotoDe(m.id);return `<span class="pava">${f?`<img src="${f}" alt="">`:esc(String(m.nome||m.email||'?').trim().charAt(0).toUpperCase())}</span>`};
+const avaP=m=>{const f=fotoDe(m.id);return `<span class="pava">${f?`<img src="${esc(f)}" alt="">`:esc(String(m.nome||m.email||'?').trim().charAt(0).toUpperCase())}</span>`};
 function pessoasHTML(){
   const ped=S.pedidos||[],mem=(S.membros||[]).slice().sort((a,b)=>(a.papel==='dev'?-1:b.papel==='dev'?1:String(a.nome||a.email).localeCompare(String(b.nome||b.email))));
   return `<h2>Pessoas</h2>
@@ -1378,7 +1378,7 @@ async function pushLive(data){
   }
   liveWriting=false;
 }
-async function guard(p,msg){try{await p;return true}catch(e){flash((msg||'Não foi possível salvar')+'. Tente de novo.');return false}}
+async function guard(p,msg){try{await p;return true}catch(e){if(!e||e.code!=='permission-denied')flash((msg||'Não foi possível salvar')+'. Tente de novo.');return false}}
 function pinDots(){const d=$('#pindots');if(!d)return;const n=(S.pinVal||'').length;[...d.children].forEach((x,i)=>x.classList.toggle('on',i<n));d.setAttribute('aria-label',n+' de 4 números')}
 addEventListener('scroll',()=>document.body.classList.toggle('scrolled',scrollY>4),{passive:true});
 /* no computador: botão direito do mouse abre as mesmas opções do arrastar */
@@ -1387,7 +1387,7 @@ document.addEventListener('contextmenu',e=>{const r=e.target.closest&&e.target.c
 document.addEventListener('mousedown',e=>{if(e.button!==0)return;if(e.target.closest&&e.target.closest('.swacts,.swdel,.swipe>.open'))return;document.querySelectorAll('.swipe>.open').forEach(x=>x.classList.remove('open'))});
 function salvarCulto(){const c=S.cultos.get(S.cultoId);if(!c)return;const n=$('#c-name'),dt=$('#c-date');
   const patch={name:(n&&n.value.trim())||c.name,date:(dt&&dt.value)||c.date,updatedAt:Date.now()};
-  guard(db.setCulto(S.cultoId,{...c,...patch}));toast('Culto salvo');S.cedit=false;S.organize=false;render();scrollTo(0,0)}
+  guard(db.setCulto(S.cultoId,{...c,...patch})).then(ok=>{if(ok)toast('Culto salvo')});S.cedit=false;S.organize=false;render();scrollTo(0,0)}
 /* o toque no Salvar não pode ser perdido quando o campo do nome perde o foco e a tela redesenha */
 document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-act=save-culto]');if(b){e.preventDefault();salvarCulto()}});
 /* aviso de versão nova: compara o número desta página com o publicado */
@@ -1461,7 +1461,7 @@ function goIn(view,w0){stopScroll();if(view!=='song'&&S.stage){S.stage=false;doc
   S.view=view;S.confirmDel=false;S.sheet=null;S.organize=false;render();const k=view+(view==='culto'?S.cultoId:'');const alvo=volta&&S.scrollMem[k]?S.scrollMem[k]:0;window.scrollTo(0,alvo);soltaSaida(w0);if(alvo){let n=0;const de=()=>{if(S.view!==view)return;if(Math.abs(scrollY-alvo)>2)window.scrollTo(0,alvo);if(++n<8)requestAnimationFrame(de)};requestAnimationFrame(de)}}
 function openSong(id,keyStr,ctx,fromLive){
   const s=S.songs.get(id); if(!s) return;
-  S.song={id,...s};S.ctx=ctx||null;S.sheet=null;
+  S.song={id,...s};S.ctx=ctx||null;S.sheet=null;if(S.capoHide)S.capoHide.delete(id);
   S.target=keyStr?parseKey(keyStr).idx:parseKey(s.key).idx;
   if(!fromLive) stopScroll();
   S.scrollMem=S.scrollMem||{};if(S.view==='songs'||S.view==='cultos'||S.view==='culto')S.scrollMem[S.view+(S.view==='culto'?S.cultoId:'')]=scrollY;
@@ -1564,7 +1564,7 @@ function capa(s){
 function parseRefs(t){return String(t).split('\n').map(l=>{const m=/(https?:\/\/\S+)/.exec(l);return m?{url:m[1],label:l.replace(m[1],'').trim().slice(0,40)}:null}).filter(Boolean).slice(0,6)}
 function ytId(u){const m=/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/.exec(u||'');return m?m[1]:''}
 function refKind(u){u=u||'';return ytId(u)?'YouTube':/spotify\.com/.test(u)?'Spotify':/deezer\./.test(u)?'Deezer':/music\.apple\.com/.test(u)?'Apple Music':'Link'}
-function refsHTML(song){const rs=(song&&song.refs)||[];if(!rs.length)return '';
+function refsHTML(song){const rs=((song&&song.refs)||[]).filter(r=>r&&/^https?:\/\//i.test(r.url||''));if(!rs.length)return '';
   return `<div class="setrow" style="display:block"><div class="l" style="margin-bottom:8px"><b>Ouvir referência</b><span>YouTube toca aqui mesmo, com a cifra aberta</span></div><div class="refs">${rs.map(r=>{const k=refKind(r.url);const nome=k+(r.label?' · '+esc(r.label):'');
     return ytId(r.url)?`<button class="ref" data-act="play-ref" data-u="${esc(r.url)}" data-t="${esc(song.title)}">${ic('play')}<span>${nome}</span></button>`
     :`<a class="ref" href="${esc(r.url)}" target="_blank" rel="noopener">${ic('ext')}<span>${nome}</span></a>`}).join('')}</div></div>`}
@@ -1577,7 +1577,7 @@ function placeMini(){const m=document.getElementById('mini');if(!m)return;const 
   const ct=Math.max(0,b.top-r.top),cb=Math.max(0,r.bottom-b.bottom);
   if(ct+cb>=r.height-1){m.style.visibility='hidden';return}
   m.style.clipPath=`inset(${ct}px 0 ${cb}px 0 round 12px)`;m.style.visibility='visible'}
-function playRef(url,title){const id=ytId(url);if(!id){window.open(url,'_blank','noopener');return}
+function playRef(url,title){const id=ytId(url);if(!id){if(/^https?:\/\//i.test(url||''))window.open(url,'_blank','noopener');return}
   if(S.view!=='song'||!S.song){window.open('https://youtu.be/'+id,'_blank','noopener');return}
   closeMini();S.mini={song:S.song.id,id,title:title||S.song.title};
   const m=document.createElement('div');m.id='mini';
@@ -1660,7 +1660,7 @@ function viewSongs(){
     const fd=faltamDias(nc.date);card=`<button class="next" data-act="open-culto" data-id="${esc(nc.id)}"><span class="datebox ring" style="--p:${Math.max(.06,Math.min(1,1-fd/7)).toFixed(3)}">${dateboxIn(nc,d)}</span>
       <div><div class="k">${fd<=0?'Hoje':fd===1?'Amanhã':'Próximo culto · em '+fd+' dias'}${isNovo(nc.id)?' · Novo':''}</div><h3>${esc(nc.name)}</h3>${nc.showDate?`<div class="cdate">${esc(fmtDate(nc.date))}</div>`:''}<p>${names.length?esc(names.join(' · ')):'Nenhuma música ainda'}</p></div>${ic('right')}</button>`;}
   return `${installHint()}<div class="hello"><div><div class="eyebrow">${greet()}, ministério</div><h1>Nossas <em>cifras</em></h1></div>
-    <div class="hbtns">${bellHTML()}<button class="acct${S.canWrite?' on':''}" data-act="sheet" data-s="conta" aria-label="Sua conta${S.isDev&&(S.pedidos||[]).length?', há pedidos de acesso':''}">${fotoAtual()?`<img class="ava" src="${fotoAtual()}" alt="">`:ic('user')}${S.isDev&&(S.pedidos||[]).length?`<i class="badge">${S.pedidos.length}</i>`:''}</button></div></div>
+    <div class="hbtns">${bellHTML()}<button class="acct${S.canWrite?' on':''}" data-act="sheet" data-s="conta" aria-label="Sua conta${S.isDev&&(S.pedidos||[]).length?', há pedidos de acesso':''}">${fotoAtual()?`<img class="ava" src="${esc(fotoAtual())}" alt="">`:ic('user')}${S.isDev&&(S.pedidos||[]).length?`<i class="badge">${S.pedidos.length}</i>`:''}</button></div></div>
   <div class="searchrow"><label class="search" for="q">${ic('search')}<input type="search" id="q" placeholder="Buscar música ou letra" value="${esc(S.q)}" aria-label="Buscar música, artista ou letra"></label>
     <button class="favtog" data-act="favtog" aria-pressed="${!!S.soFav}" aria-label="${S.soFav?'Mostrar todas as músicas':'Mostrar só as favoritas'}">${ic('heart',S.soFav?'i fill':'i')}</button></div>
   ${S.q||S.soFav?'':card}
@@ -1689,11 +1689,12 @@ function songCalc(){
 }
 /* "cap2", "capo 2", "capotraste 2" na observação: a cifra avisa e oferece usar o capo */
 function capoNota(s){const m=/\bcap(?:o|otraste)?\.?\s*[:\-–]?\s*(?:(?:n[ao]|em)\s+)?(?:(?:a\s+)?casa\s*)?(\d{1,2})/i.exec((s&&s.notes)||'');const n=m?+m[1]:0;return n>=1&&n<=9?n:0}
-function capoBanner(s,o){const n=capoNota(s);if(!n||store.get('cifras:capohide:'+s.id,false)||(S.capoOff&&S.capoOff.has(s.id)))return '';
+function capoBanner(s,o){const n=capoNota(s);if(!n||(S.capoHide&&S.capoHide.has(s.id)))return '';
   const capo=store.get('cifras:capo:'+s.id,0),on=capo===n,des=keyName(mod(S.target-n),o.minor);
   return `<div class="capoban${on?' on':''}" id="capoban" role="status"><span class="ct">${on?`Com <b>capo na ${n}ª casa</b> · desenhos em ${esc(des)}`:`Essa cifra é tocada com <b>capo na ${n}ª casa</b>`}</span><button type="button" class="go" data-act="capo-set" data-n="${on?0:n}">${on?'Tirar capo':'Usar capo'}</button><button type="button" class="x" data-act="capo-x" aria-label="Fechar o aviso do capo">${ic('x')}</button></div>`}
-function capoFechar(){const b=$('#capoban');if(!S.song)return;store.set('cifras:capohide:'+S.song.id,true);
-  S.capoOff=S.capoOff||new Set();S.capoOff.add(S.song.id);if(B.mode!=='demo'&&B.ff&&S.uid)B.ff.setDoc(B.ff.doc(B.fs,'favs',S.uid),{capoOff:[...S.capoOff]},{merge:true}).catch(()=>{});
+/* Fechar no X esconde só nesta visualização: ao reabrir a cifra, o aviso volta. */
+function capoFechar(){const b=$('#capoban');if(!S.song)return;
+  S.capoHide=S.capoHide||new Set();S.capoHide.add(S.song.id);
   if(b){b.classList.add('saindo');setTimeout(()=>{render()},220)}else render()}
 (()=>{let x0=null,dx=0,el=null;
   document.addEventListener('touchstart',e=>{el=e.target.closest&&e.target.closest('#capoban');if(!el||e.target.closest('button'))return el=null;x0=e.touches[0].clientX;dx=0;el.style.transition='none'},{passive:true});
@@ -1975,14 +1976,14 @@ function renderBottom(){
 const fotoKey=()=>'cifras:foto:'+(S.uid||'eu');
 try{if(/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('ios')}catch{}
 const FOTO_URL=new Map();
-function fotoUrl(d){if(!d||!/^data:/.test(d))return d||'';let u=FOTO_URL.get(d);if(u)return u;
+function fotoUrl(d){if(!d||typeof d!=='string')return '';if(!/^data:image\//.test(d))return /^blob:/.test(d)?d:'';let u=FOTO_URL.get(d);if(u)return u;
   try{const i=d.indexOf(','),mime=(/^data:([^;,]+)/.exec(d)||[])[1]||'image/jpeg',bin=atob(d.slice(i+1)),a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);u=URL.createObjectURL(new Blob([a],{type:mime}))}catch{u=d}
   if(FOTO_URL.size>60){for(const [k,v] of FOTO_URL){if(v.startsWith('blob:'))URL.revokeObjectURL(v);FOTO_URL.delete(k);break}}FOTO_URL.set(d,u);return u}
 function fotoDe(uid){return fotoUrl((S.fotos&&S.fotos[uid])||'')}
 function fotoAtualRaw(){if(S.fotos&&S.uid in S.fotos)return S.fotos[S.uid]||'';try{return localStorage.getItem(fotoKey())||''}catch{return ''}}
 function fotoAtual(){return fotoUrl(fotoAtualRaw())}
 function fotosMudaram(){const raw=fotoAtualRaw(),f=fotoUrl(raw);try{raw?localStorage.setItem(fotoKey(),raw):localStorage.removeItem(fotoKey())}catch{}
-  const a=$('.acct');if(a){const old=a.querySelector('.ava,svg');if(old)old.outerHTML=f?`<img class="ava" src="${f}" alt="">`:ic('user')}
+  const a=$('.acct');if(a){const old=a.querySelector('.ava,svg');if(old)old.outerHTML=f?`<img class="ava" src="${esc(f)}" alt="">`:ic('user')}
   if(S.sheet==='conta'||S.sheet==='pessoas')renderOverlay()}
 async function gravarFoto(img){
   if(B.mode==='demo'||!B.ff||!S.uid){try{img?localStorage.setItem(fotoKey(),img):localStorage.removeItem(fotoKey())}catch{}renderOverlay();render();return}
@@ -2075,7 +2076,7 @@ function renderOverlay(){
       <i class="mixprev" id="mixprev" style="background:${temaCustom().grad}"></i>
     </div>
     <div class="eyebrow" style="margin-top:14px">Foto de perfil</div>
-    <div class="fotorow"><button class="fotobig" data-act="foto-pick" aria-label="${fotoAtual()?'Trocar foto de perfil':'Adicionar foto de perfil'}">${fotoAtual()?`<img src="${fotoAtual()}" alt="">`:ic('user')}</button>
+    <div class="fotorow"><button class="fotobig" data-act="foto-pick" aria-label="${fotoAtual()?'Trocar foto de perfil':'Adicionar foto de perfil'}">${fotoAtual()?`<img src="${esc(fotoAtual())}" alt="">`:ic('user')}</button>
       <div class="l"><b>${fotoAtual()?'Sua foto':'Adicionar foto'}</b><span>Fica no seu cadastro, em qualquer aparelho</span></div>
       <div class="fotobtns"><button class="btn" data-act="foto-pick">${fotoAtual()?'Trocar':'Escolher'}</button>${fotoAtual()?`<button class="btn ghost" data-act="foto-del" aria-label="Tirar a foto">Tirar</button>`:''}</div></div>
     ${S.demo?'':avisosConta()}
@@ -2249,9 +2250,9 @@ function sugHTML(c,plano){const L=sugDo(S.cultoId),open=plano||S.sugOpen!==false
   return `${plano?`<div class="csec"><span>Sugeridas${L.length?' · '+L.length:''}</span>${L.length?`<small>${ic('heart','i fill')} ${votosPrecisos()} para entrar</small>`:''}</div>`:''}<div class="sug${plano?' plano':''}">${plano?'':`<button class="sughead" data-act="sug-toggle" aria-expanded="${open}"><span>${ic('bulb')} Sugestões de músicas${L.length?` <i class="cnt">${L.length}</i>`:''}</span>${ic(open?'up':'down')}</button>`}
   ${open?`<div class="sugbody">${L.length?`<ul class="suglist">${L.map(x=>{const s=S.songs.get(x.songId);const f=fotoDe(x.uid);const meu=x.uid===(S.uid||'eu');
     const V=s?votosDe(S.cultoId,x.songId):[],pr=votosPrecisos(),eu=V.some(v=>v.uid===(S.uid||'eu')),entrou=(c.votados||[]).includes(x.songId)&&inC.has(x.songId);
-    return `<li data-sug="${esc(x.songId)}"><span class="sava">${f?`<img src="${f}" alt="">`:esc(String(x.nome||'?').charAt(0).toUpperCase())}</span>
+    return `<li data-sug="${esc(x.songId)}"><span class="sava">${f?`<img src="${esc(f)}" alt="">`:esc(String(x.nome||'?').charAt(0).toUpperCase())}</span>
       <div class="sm"><span class="who">${esc(x.nome||'Alguém')}</span><b class="stt"><span>${esc(s?s.title:'(música removida)')}</span><i class="sk2">${esc(x.key||(s&&s.key)||'')}</i></b>
-      ${entrou?'<em class="votou">entrou no culto</em>':V.length?`<span class="vav">${V.slice(0,6).map(v=>{const f2=fotoDe(v.uid);return `<i title="${esc(v.nome||'')}">${f2?`<img src="${f2}" alt="">`:esc(String(v.nome||'?').charAt(0).toUpperCase())}</i>`}).join('')}${V.length>6?`<i class="mais">+${V.length-6}</i>`:''}<small class="vn">${V.length} de ${pr}</small></span>`:`<span class="muted">${esc(s?s.artist||'':'')}</span>`}</div>
+      ${entrou?'<em class="votou">entrou no culto</em>':V.length?`<span class="vav">${V.slice(0,6).map(v=>{const f2=fotoDe(v.uid);return `<i title="${esc(v.nome||'')}">${f2?`<img src="${esc(f2)}" alt="">`:esc(String(v.nome||'?').charAt(0).toUpperCase())}</i>`}).join('')}${V.length>6?`<i class="mais">+${V.length-6}</i>`:''}<small class="vn">${V.length} de ${pr}</small></span>`:`<span class="muted">${esc(s?s.artist||'':'')}</span>`}</div>
       ${s&&!entrou&&meu?`<span class="icon votar on meu" title="Sua sugestão já conta como seu voto" aria-label="Sua sugestão já conta como seu voto">${ic('heart','i fill')}<b class="vbadge">${V.length}</b></span>`:s&&!entrou?`<button class="icon votar${eu?' on':''}" data-act="votar" data-id="${esc(x.songId)}" aria-pressed="${eu}" aria-label="${eu?'Tirar meu voto':'Votar'} em ${esc(s.title)}" title="${eu?'Tirar meu voto':'Votar'}">${ic('heart',eu?'i fill':'i')}${V.length?`<b class="vbadge">${V.length}</b>`:''}</button>`:''}
       ${S.canWrite&&s?(inC.has(x.songId)?`<span class="icon ok" aria-label="Já está no culto">${ic('check')}</span>`:`<button class="icon" data-act="sug-usar" data-id="${esc(x.id)}" aria-label="Pôr ${esc(s.title)} no culto">${ic('plus')}</button>`):''}
       ${meu||S.canWrite?`<button class="icon" data-act="sug-tirar" data-id="${esc(x.id)}" aria-label="Tirar a sugestão">${ic('x')}</button>`:''}</li>`}).join('')}</ul>`
@@ -2316,7 +2317,7 @@ function renderPublico(){document.body.classList.remove('songmode');$('#bottomro
 function criadorNome(c){if(!c||!c.criadoPor)return '';if(c.criadoNome)return c.criadoNome;
   const m=(S.membros||[]).find(x=>x.id===c.criadoPor);if(m&&m.nome)return m.nome;return c.criadoPor===S.uid&&S.member&&S.member.nome||''}
 function criadorHTML(c){const n=criadorNome(c);if(!n)return '';const f=fotoDe(c.criadoPor);
-  return `<span class="cby" title="Criado por ${esc(n)}" aria-label="Criado por ${esc(n)}"><span class="cav">${f?`<img src="${f}" alt="">`:esc(n.charAt(0).toUpperCase())}</span>Criado por ${esc(n)}</span>`}
+  return `<span class="cby" title="Criado por ${esc(n)}" aria-label="Criado por ${esc(n)}"><span class="cav">${f?`<img src="${esc(f)}" alt="">`:esc(n.charAt(0).toUpperCase())}</span>Criado por ${esc(n)}</span>`}
 const criadorFeito=new Set();
 function guardaCriador(){const id=S.cultoId,c=S.cultos.get(id);if(!c||!S.isDev||B.mode!=='fb'||c.criadoNome||!c.criadoPor||criadorFeito.has(id))return;
   const m=(S.membros||[]).find(x=>x.id===c.criadoPor);if(!m||!m.nome)return;criadorFeito.add(id);db.setCulto(id,{...c,criadoNome:m.nome}).catch(()=>{})}
@@ -3008,11 +3009,11 @@ document.addEventListener('click',async ev=>{
     case 'sug-tirar': tirarSug(b.dataset.id);break;
     case 'votar': votar(b.dataset.id);break;
     case 'sug-usar':{const x=(S.sug||[]).find(y=>y.id===b.dataset.id);const c=S.cultos.get(S.cultoId);if(!x||!c)break;
-      await guard(db.setCulto(S.cultoId,{...c,items:[...(c.items||[]),{songId:x.songId,key:x.key}],updatedAt:Date.now()}));toast('Música posta no culto');break}
-    case 'add-item':{const c=S.cultos.get(S.cultoId);const s=S.songs.get(b.dataset.id);
+      if(await guard(db.setCulto(S.cultoId,{...c,items:[...(c.items||[]),{songId:x.songId,key:x.key}],updatedAt:Date.now()})))toast('Música posta no culto');break}
+    case 'add-item':{const c=S.cultos.get(S.cultoId);const s=S.songs.get(b.dataset.id);if(!c||!s){flash('Essa música não está mais aqui.');renderPicker();break}
       await guard(db.setCulto(S.cultoId,{...c,items:[...(c.items||[]),{songId:b.dataset.id,key:s.key}],updatedAt:Date.now()}));renderPicker();break}
-    case 'live-start':{const c=S.cultos.get(S.cultoId);const it=c.items[0];S.broadcast=S.cultoId;S.follow=false;
-      openSong(it.songId,it.key,{cultoId:S.cultoId,index:0});break}
+    case 'live-start':{const c=S.cultos.get(S.cultoId);const it=c&&(c.items||[]).find(i=>S.songs.has(i.songId));if(!it){flash('Adicione uma música ao culto para conduzir ao vivo.');break}S.broadcast=S.cultoId;S.follow=false;
+      openSong(it.songId,it.key,{cultoId:S.cultoId,index:(c.items||[]).indexOf(it)});break}
     case 'live-stop': S.broadcast=null;pushLive({...(S.live||{}),active:false,at:Date.now(),by:S.uid||'anon'});render();break;
     case 'follow': S.follow=!S.follow;if(S.follow&&liveActive()) followLive(); else render();break;
   }
@@ -3022,7 +3023,7 @@ document.addEventListener('input',ev=>{
   const t=ev.target;
   if(t.id==='c1'||t.id==='c2'){P[t.id]=t.value;P.tema='custom';applyTema();const p=$('#mixprev');if(p)p.style.background=temaCustom().grad;
     document.querySelectorAll('.colors button').forEach(b=>b.setAttribute('aria-pressed','false'));const m=document.querySelector('.mix');if(m)m.classList.add('on');return}
-  if(t.id==='q'){S.q=t.value;renderList()}
+  if(t.id==='q'){S.q=t.value;clearTimeout(S._qT);S._qT=setTimeout(renderList,120)}
   else if(t.id==='pq'){S.pq=t.value;renderPicker()}
   else if(t.id==='speed'){P.speed=+t.value;saveP()}
   else if(S.view==='edit'&&t.id==='lyr') syncLyr();

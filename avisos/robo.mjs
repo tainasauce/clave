@@ -135,6 +135,14 @@ for (const d of lemQ.docs) {
 }
 for (const k of Object.keys(lembretes)) if (agora - lembretes[k] > 30 * 864e5) delete lembretes[k];
 
+const estadoNovo = {
+  init: true, last: agora,
+  songs: [...known.songs], cultos: [...known.cultos], pedidos: [...known.pedidos].slice(-300),
+  sugs: [...known.sugs].slice(-500), votados, lembretes
+};
+// Grava o estado ANTES de enviar: se o robô cair no meio, a próxima rodada não duplica avisos
+await estRef.set(estadoNovo);
+
 // Grava o sininho e manda as notificações
 if (ev.length) {
   const feed = ((await feedRef.get()).data() || {}).itens || [];
@@ -167,8 +175,3 @@ if (ev.length) {
   console.log(`${ev.length} avisos, ${ok} notificações enviadas, ${falhas} falhas.`);
 } else console.log('Nada novo.');
 
-await estRef.set({
-  init: true, last: agora,
-  songs: [...known.songs], cultos: [...known.cultos], pedidos: [...known.pedidos].slice(-300),
-  sugs: [...known.sugs].slice(-500), votados, lembretes
-});
