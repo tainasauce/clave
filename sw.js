@@ -1,8 +1,8 @@
 // Guarda o app no aparelho para abrir sem internet.
 // Ao mudar qualquer arquivo do app, aumente o número da versão abaixo.
-const VERSION = 'cifras-v6';
+const VERSION = 'cifras-v7';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest',
-  './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+  './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 const CDN = ['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'unpkg.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'tessdata.projectnaptha.com'];
 
 self.addEventListener('install', e => {
@@ -29,10 +29,14 @@ self.addEventListener('fetch', e => {
   }
   // Bibliotecas e fontes: usa a cópia guardada; busca na internet só na primeira vez
   if (CDN.includes(url.hostname)) {
-    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
-      if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
-      return res;
-    })));
+    // Usa a cópia guardada na hora e revalida em segundo plano (não prende versão velha)
+    e.respondWith(caches.match(req).then(hit => {
+      const net = fetch(req).then(res => {
+        if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
+        return res;
+      }).catch(() => hit);
+      return hit || net;
+    }));
   }
 });
 
