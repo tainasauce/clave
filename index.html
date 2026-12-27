@@ -349,6 +349,22 @@ html.claro.acc-claro .datebox.ring::before{background:conic-gradient(rgba(23,24,
 .capo b{font:800 22px var(--f-display);min-width:2.2em;text-align:center}
 .round{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--raise);font-weight:800;font-size:18px}
 input[type=range]{accent-color:var(--accent);width:140px}
+/* ===== Metrônomo nos Ajustes da cifra ===== */
+.metroctl{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.metrovol{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--raise);color:var(--ink);display:grid;place-items:center}
+.metrovol svg{width:20px;height:20px}.metrovol:active{transform:scale(.94)}
+.beatdots{display:flex;align-items:center;gap:5px;min-width:0}
+.beatdots i{width:8px;height:8px;border-radius:50%;background:var(--line);transition:transform .08s,background .08s,box-shadow .08s}
+.beatdots i.strong{width:10px;height:10px}
+.beatdots i.on{background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent);transform:scale(1.25)}
+.bpmtap{border:0;background:none;color:inherit;font:800 22px var(--f-display);min-width:3.4em;text-align:center;padding:4px 2px}
+.bpmtap small{display:block;font:700 10px var(--f-body);letter-spacing:.08em;color:var(--muted)}
+.metromid{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#metropill{position:fixed;left:max(14px,calc(50% - 362px));bottom:calc(96px + env(safe-area-inset-bottom));z-index:39;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--ink);border-radius:999px;padding:9px 13px;display:flex;align-items:center;gap:9px;font-weight:800;font-size:13px;box-shadow:var(--shadow)}
+#volpop{bottom:calc(42vh + env(safe-area-inset-bottom));z-index:70;pointer-events:none}
+#volpop.on{pointer-events:auto}
+#volpop input[type=range]{width:100%;height:34px;margin:4px 0 2px}
+html.claro #volpop{background:rgba(255,255,255,.97);color:var(--ink);box-shadow:0 12px 34px rgba(30,30,60,.2)}
 /* formulários */
 .form{display:grid;gap:16px}
 .grid2{display:grid;grid-template-columns:3fr 2fr;gap:12px}
@@ -1015,14 +1031,14 @@ const I={
   sliders:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
   up:'<path d="m6 15 6-6 6 6"/>', down:'<path d="m6 9 6 6 6-6"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>',
   mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
-  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>', clip:'<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>', check:'<path d="m5 12 5 5 9-10"/>'
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>', vol:'<path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>', volx:'<path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="m16 9 5 6M21 9l-5 6"/>', clip:'<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>', check:'<path d="m5 12 5 5 9-10"/>'
 };
 const ic=(n,cls='i')=>`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 
 /* ================= Utilidades e preferências ================= */
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const P=Object.assign({font:17,acc:'auto',lyrics:false,speed:25,degree:false,ctlOpen:true,ctlPos:'top'},store.get('cifras:prefs',{}));
+const P=Object.assign({font:17,acc:'auto',lyrics:false,speed:25,degree:false,ctlOpen:true,ctlPos:'top',metroVol:70},store.get('cifras:prefs',{}));
 const saveP=()=>store.set('cifras:prefs',P);
 const TEMAS={
   aurora:{nome:'Aurora',grad:'linear-gradient(120deg,#fb923c 0%,#ec4899 45%,#8b5cf6 80%,#6366f1 100%)',a:'#ec4899',c:'#f9a8d4',s:['#fb923c','#8b5cf6']},
@@ -1093,6 +1109,122 @@ const S={view:'songs',q:'',songs:new Map(),cultos:new Map(),live:null,loaded:fal
   canWrite:false,uid:null,email:null,demo:false,offline:false,etab:'letra',selW:null,model:null,song:null,target:0,ctx:null,edit:null,cultoId:null,pq:'',sheet:null,organize:false,
   follow:false,broadcast:null,dirty:false,confirmDel:false};
 let scrollState={on:false,raf:0,last:0,acc:0};
+/* ================= Metrônomo =================
+   BPM e compasso ficam só neste aparelho, por música: não altera a cifra
+   compartilhada nem os dados dos outros membros. */
+const METRO={on:false,ctx:null,gain:null,timer:0,beat:0,next:0,songId:null,visual:[],taps:[]};
+const metroClampBpm=v=>Math.max(30,Math.min(240,Math.round(+v)||72));
+const metroClampVol=v=>Math.max(0,Math.min(100,Math.round(+v)||0));
+function metroCfg(song){
+  const base={bpm:metroClampBpm(song&&song.bpm),meter:'4/4'};
+  if(!song||!song.id)return base;
+  const saved=store.get('cifras:metro:'+song.id,null)||{};
+  return {bpm:metroClampBpm(saved.bpm||base.bpm),meter:['4/4','3/4','6/8'].includes(saved.meter)?saved.meter:base.meter};
+}
+function metroSave(patch){
+  if(!S.song)return metroCfg(null);
+  const cfg={...metroCfg(S.song),...patch};cfg.bpm=metroClampBpm(cfg.bpm);
+  store.set('cifras:metro:'+S.song.id,cfg);return cfg;
+}
+function metroBeats(meter){return meter==='3/4'?3:meter==='6/8'?6:4}
+function metroDotsHTML(cfg){
+  return `<span class="beatdots" data-beatdots aria-hidden="true">${Array.from({length:metroBeats(cfg.meter)},(_,i)=>`<i data-beat="${i}" class="${i===0||(cfg.meter==='6/8'&&i===3)?'strong':''}"></i>`).join('')}</span>`;
+}
+function metroRowsHTML(){
+  const cfg=metroCfg(S.song),vol=metroClampVol(P.metroVol==null?70:P.metroVol);
+  return `<div class="setrow"><div class="l"><b>Metrônomo</b><span>${METRO.on&&METRO.songId===S.song.id?'Tocando':'Só no seu aparelho'} · ${cfg.bpm} BPM · ${cfg.meter}</span></div>
+      <div class="metroctl">${metroDotsHTML(cfg)}<button class="metrovol" data-act="metro-vol" aria-label="Volume do metrônomo, ${vol} por cento" aria-expanded="${!!METRO.volOpen}">${ic(vol? 'vol':'volx')}</button><button class="switch" role="switch" aria-checked="${METRO.on&&METRO.songId===S.song.id}" data-act="metro-toggle" aria-label="Ligar ou desligar o metrônomo"></button></div></div>
+    <div class="setrow"><div class="l"><b>Andamento</b><span>Toque no número pra marcar o ritmo</span></div>
+      <div class="metromid"><div class="capo"><button class="round" data-act="metro-bpm" data-d="-1" aria-label="Diminuir um BPM">−</button><button class="bpmtap" data-act="metro-tap" aria-label="${cfg.bpm} BPM. Toque repetido para marcar o ritmo">${cfg.bpm}<small>BPM</small></button><button class="round" data-act="metro-bpm" data-d="1" aria-label="Aumentar um BPM">+</button></div>
+      <div class="seg" role="group" aria-label="Compasso">${['4/4','3/4','6/8'].map(m=>`<button data-act="metro-meter" data-v="${m}" aria-pressed="${cfg.meter===m}">${m}</button>`).join('')}</div></div></div>`;
+}
+function metroPill(){
+  let el=$('#metropill');
+  if(!METRO.on||S.view!=='song'||!S.song||METRO.songId!==S.song.id){if(el)el.remove();return}
+  const cfg=metroCfg(S.song);
+  if(!el){el=document.createElement('button');el.id='metropill';el.type='button';el.dataset.act='sheet';el.dataset.s='adjust';document.body.appendChild(el)}
+  el.setAttribute('aria-label',`Metrônomo ligado, ${cfg.bpm} BPM, compasso ${cfg.meter}. Toque para abrir os ajustes`);
+  el.innerHTML=`${metroDotsHTML(cfg)}<span>${cfg.bpm} BPM</span>`;
+}
+function metroPaint(beat){
+  document.querySelectorAll('[data-beatdots] [data-beat]').forEach(d=>d.classList.toggle('on',+d.dataset.beat===beat));
+}
+function metroClick(time,beat,meter){
+  if(!METRO.ctx||!METRO.gain)return;
+  const vol=metroClampVol(P.metroVol==null?70:P.metroVol)/100;
+  if(!vol)return;
+  const strong=beat===0,mid=meter==='6/8'&&beat===3;
+  const osc=METRO.ctx.createOscillator(),g=METRO.ctx.createGain();
+  osc.type='sine';osc.frequency.setValueAtTime(strong?1568:mid?1319:1047,time);
+  const peak=Math.pow(vol,1.35)*(strong?.9:mid?.68:.52);
+  g.gain.setValueAtTime(.0001,time);
+  g.gain.exponentialRampToValueAtTime(Math.max(.0002,peak),time+.004);
+  g.gain.exponentialRampToValueAtTime(.0001,time+.055);
+  osc.connect(g);g.connect(METRO.gain);osc.start(time);osc.stop(time+.07);
+}
+function metroScheduler(){
+  if(!METRO.on||!METRO.ctx)return;
+  while(METRO.next<METRO.ctx.currentTime+.12){
+    const cfg=metroCfg(S.song),beat=METRO.beat%metroBeats(cfg.meter),time=METRO.next;
+    metroClick(time,beat,cfg.meter);
+    const delay=Math.max(0,(time-METRO.ctx.currentTime)*1000);
+    METRO.visual.push(setTimeout(()=>{if(METRO.on)metroPaint(beat)},delay));
+    METRO.next+=60/cfg.bpm;METRO.beat=(beat+1)%metroBeats(cfg.meter);
+  }
+}
+async function metroStart(){
+  if(!S.song)return;
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC){flash('Este aparelho não liberou o som do metrônomo.');return}
+  try{
+    if(!METRO.ctx){METRO.ctx=new AC();METRO.gain=METRO.ctx.createGain();METRO.gain.gain.value=1;METRO.gain.connect(METRO.ctx.destination)}
+    if(METRO.ctx.state==='suspended')await METRO.ctx.resume();
+  }catch{flash('Não consegui ligar o som do metrônomo.');return}
+  metroStop(false);
+  METRO.on=true;METRO.songId=S.song.id;METRO.beat=0;METRO.next=METRO.ctx.currentTime+.06;METRO.taps=[];
+  metroScheduler();METRO.timer=setInterval(metroScheduler,25);metroPill();
+  if(S.sheet==='adjust')renderOverlay();
+}
+function metroStop(repaint=true){
+  METRO.on=false;METRO.songId=null;clearInterval(METRO.timer);METRO.timer=0;
+  METRO.visual.forEach(clearTimeout);METRO.visual=[];metroPaint(-1);metroPill();metroVolClose();
+  if(repaint&&S.sheet==='adjust')renderOverlay();
+}
+function metroRefresh(){metroPill();if(S.sheet==='adjust')renderOverlay()}
+function metroSetBpm(v){metroSave({bpm:metroClampBpm(v)});metroRefresh()}
+function metroTap(){
+  const now=performance.now();METRO.taps=METRO.taps.filter(t=>now-t<2500);METRO.taps.push(now);
+  if(METRO.taps.length>5)METRO.taps.shift();
+  if(METRO.taps.length>1){
+    const gaps=[];for(let i=1;i<METRO.taps.length;i++)gaps.push(METRO.taps[i]-METRO.taps[i-1]);
+    metroSetBpm(60000/(gaps.reduce((a,b)=>a+b,0)/gaps.length));
+  }
+}
+function metroVolPaint(){
+  const el=$('#volpop');if(!el)return;const vol=metroClampVol(P.metroVol==null?70:P.metroVol);
+  const pct=el.querySelector('[data-volpct]'),range=el.querySelector('#metro-volume');
+  if(pct)pct.textContent=vol+'%';if(range&&+range.value!==vol)range.value=vol;
+  const btn=document.querySelector('[data-act="metro-vol"]');
+  if(btn){btn.setAttribute('aria-label',`Volume do metrônomo, ${vol} por cento`);btn.innerHTML=ic(vol?'vol':'volx')}
+}
+function metroVolClose(){METRO.volOpen=false;const el=$('#volpop');if(el)el.classList.remove('on');
+  const btn=document.querySelector('[data-act="metro-vol"]');if(btn)btn.setAttribute('aria-expanded','false')}
+function metroVolToggle(){
+  let el=$('#volpop');
+  if(el&&el.classList.contains('on')){metroVolClose();return}
+  if(!el){el=document.createElement('div');el.id='volpop';el.className='speedpop';el.setAttribute('role','dialog');el.setAttribute('aria-label','Volume do metrônomo');document.body.appendChild(el)}
+  const vol=metroClampVol(P.metroVol==null?70:P.metroVol);
+  el.innerHTML=`<div class="sp-top"><span>Volume do metrônomo</span><b data-volpct>${vol}%</b></div><input type="range" id="metro-volume" min="0" max="100" step="1" value="${vol}" aria-label="Volume do metrônomo"><div class="sp-hint">‹ mais baixo · mais alto ›</div>`;
+  METRO.volOpen=true;requestAnimationFrame(()=>el.classList.add('on'));
+  const btn=document.querySelector('[data-act="metro-vol"]');if(btn)btn.setAttribute('aria-expanded','true');
+  const range=el.querySelector('#metro-volume');if(range)range.focus({preventScroll:true});
+}
+document.addEventListener('pointerdown',e=>{
+  if(METRO.volOpen&&!e.target.closest('#volpop,[data-act="metro-vol"]'))metroVolClose();
+},true);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')metroStop()});
+window.addEventListener('pagehide',()=>metroStop(false));
+
 
 /* ================= Dados: Firebase (com cópia no aparelho) ou demonstração ================= */
 const FB_VER='10.12.2';
@@ -1457,10 +1589,11 @@ function soltaSaida(w){if(!w)return;const fim=()=>{try{w.remove()}catch{}};setTi
   try{if(w.animate){const a=w.animate([{transform:'translateX(0)'},{transform:'translateX(102%)'}],{duration:320,easing:'cubic-bezier(.3,.7,.15,1)',fill:'forwards'});a.onfinish=fim;a.oncancel=fim}else{requestAnimationFrame(()=>w.classList.add('vai'))}}catch{fim()}}
 function limpaSaida(){document.querySelectorAll('.saindo').forEach(x=>{if(Date.now()-(+x.dataset.t||0)>700)x.remove()})}
 function go(view){const NV0={songs:0,cultos:0,culto:1,song:2,edit:3},w0=(NV0[view]??0)<(NV0[S.view]??0)&&view!==S.view?fotoSaida():null;try{goIn(view,w0)}finally{if(w0&&w0.isConnected&&!w0.getAnimations?.().length)soltaSaida(w0)}}
-function goIn(view,w0){stopScroll();if(view!=='song'&&S.stage){S.stage=false;document.body.classList.remove('stage');try{document.fullscreenElement&&document.exitFullscreen()}catch{}}document.body.classList.remove('picking');if(view!=='edit'){S.selW=null;$('#bottomroot').innerHTML=''}const NV={songs:0,cultos:0,culto:1,song:2,edit:3},volta=(NV[view]??0)<(NV[S.view]??0);S.scrollMem=S.scrollMem||{};if(S.view==='songs'||S.view==='cultos'||S.view==='culto')S.scrollMem[S.view+(S.view==='culto'?S.cultoId:'')]=scrollY;
+function goIn(view,w0){stopScroll();if(view!=='song')metroStop(false);if(view!=='song'&&S.stage){S.stage=false;document.body.classList.remove('stage');try{document.fullscreenElement&&document.exitFullscreen()}catch{}}document.body.classList.remove('picking');if(view!=='edit'){S.selW=null;$('#bottomroot').innerHTML=''}const NV={songs:0,cultos:0,culto:1,song:2,edit:3},volta=(NV[view]??0)<(NV[S.view]??0);S.scrollMem=S.scrollMem||{};if(S.view==='songs'||S.view==='cultos'||S.view==='culto')S.scrollMem[S.view+(S.view==='culto'?S.cultoId:'')]=scrollY;
   S.view=view;S.confirmDel=false;S.sheet=null;S.organize=false;render();const k=view+(view==='culto'?S.cultoId:'');const alvo=volta&&S.scrollMem[k]?S.scrollMem[k]:0;window.scrollTo(0,alvo);soltaSaida(w0);if(alvo){let n=0;const de=()=>{if(S.view!==view)return;if(Math.abs(scrollY-alvo)>2)window.scrollTo(0,alvo);if(++n<8)requestAnimationFrame(de)};requestAnimationFrame(de)}}
 function openSong(id,keyStr,ctx,fromLive){
   const s=S.songs.get(id); if(!s) return;
+  if(METRO.on&&METRO.songId!==id)metroStop(false);
   S.song={id,...s};S.ctx=ctx||null;S.sheet=null;if(S.capoHide)S.capoHide.delete(id);
   S.target=keyStr?parseKey(keyStr).idx:parseKey(s.key).idx;
   if(!fromLive) stopScroll();
@@ -1513,7 +1646,7 @@ function render(){
   renderBottom();
   renderOverlay();
   if(S.view==='edit'){if(S.etab==='acordes'){S.model=toModel($('#content').value);renderPlacer()}renderPickPanel()}
-  syncHistory();placeMini();posRecolher();
+  syncHistory();placeMini();posRecolher();metroPill();
   if(S.view==='culto')guardaCriador();
 }
 /* só o texto da letra (sem acordes nem nomes de parte), para buscar por um trecho */
@@ -2047,6 +2180,7 @@ function renderOverlay(){
       <div class="setrow"><div class="l"><b>Modo claro</b><span>Fundo branco, bom pra ler no sol</span></div><button class="switch" role="switch" aria-checked="${!!P.sol}" data-act="sol" aria-label="Modo claro"></button></div>`:''}${refsHTML(S.song)}
       <div class="setrow"><div class="l"><b>Capotraste</b><span>${capo?`Soa em ${keyName(S.target,k.minor)}, você toca formas de ${keyName(shapes,k.minor)}`:'Só no seu aparelho'}</span></div>
         <div class="capo"><button class="round" data-act="capo" data-d="-1" aria-label="Tirar uma casa">−</button><b>${capo?capo+'ª':'—'}</b><button class="round" data-act="capo" data-d="1" aria-label="Pôr uma casa">+</button></div></div>
+      ${metroRowsHTML()}
       <div class="setrow"><div class="l"><b>Modo grau</b><span>C vira I, Am vira VIm, C/E vira I/III</span></div><button class="switch" role="switch" aria-checked="${P.degree}" data-act="degree" aria-label="Modo grau"></button></div>
       <div class="setrow"><div class="l"><b>Acidentes</b><span>Como escrever as notas pretas</span></div><div class="seg">${[['auto','Auto'],['sharp','♯'],['flat','♭']].map(([v,l])=>`<button data-act="acc" data-v="${v}" aria-pressed="${P.acc===v}">${l}</button>`).join('')}</div></div>
       <div class="setrow"><div class="l"><b>Manter a tela acesa</b><span>Enquanto uma cifra estiver aberta</span></div><button class="switch" role="switch" aria-checked="${P.awake!==false}" data-act="awake" aria-label="Manter a tela acesa"></button></div>
@@ -2904,6 +3038,11 @@ document.addEventListener('click',async ev=>{
     case 'capo':{const k='cifras:capo:'+S.song.id;store.set(k,Math.max(0,Math.min(9,store.get(k,0)+ +b.dataset.d)));render();break}
     case 'lyrics': P.lyrics=!P.lyrics;saveP();render();break;
     case 'degree': P.degree=!P.degree;saveP();render();break;
+    case 'metro-toggle': if(METRO.on)metroStop();else metroStart();break;
+    case 'metro-vol': metroVolToggle();break;
+    case 'metro-bpm': metroSetBpm(metroCfg(S.song).bpm+ +b.dataset.d);break;
+    case 'metro-tap': metroTap();break;
+    case 'metro-meter': metroSave({meter:b.dataset.v});METRO.beat=0;metroRefresh();break;
     case 'ctl-toggle': toggleCtl();break;
     case 'logout': logout();break;
     case 'tema': P.tema=b.dataset.t;saveP();applyTema();renderOverlay();salvarTemaConta();break;
@@ -3021,7 +3160,7 @@ document.addEventListener('click',async ev=>{
     case 'follow': S.follow=!S.follow;if(S.follow&&liveActive()) followLive(); else render();break;
   }
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pk-other'){e.preventDefault();$('[data-act=pk-other]').click();return}if(e.key==='Escape'){if(S.sheet){S.sheet=null;renderOverlay();if(S.view==='culto')render()}else if(S.stage)setStage(false)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pk-other'){e.preventDefault();$('[data-act=pk-other]').click();return}if(e.key==='Escape'){if(METRO.volOpen){metroVolClose()}else if(S.sheet){S.sheet=null;renderOverlay();if(S.view==='culto')render()}else if(S.stage)setStage(false)}});
 document.addEventListener('input',ev=>{
   const t=ev.target;
   if(t.id==='c1'||t.id==='c2'){P[t.id]=t.value;P.tema='custom';applyTema();const p=$('#mixprev');if(p)p.style.background=temaCustom().grad;
@@ -3029,6 +3168,7 @@ document.addEventListener('input',ev=>{
   if(t.id==='q'){S.q=t.value;clearTimeout(S._qT);S._qT=setTimeout(renderList,120)}
   else if(t.id==='pq'){S.pq=t.value;renderPicker()}
   else if(t.id==='speed'){P.speed=+t.value;saveP()}
+  else if(t.id==='metro-volume'){P.metroVol=metroClampVol(t.value);saveP();metroVolPaint()}
   else if(S.view==='edit'&&t.id==='lyr') syncLyr();
   else if(S.view==='edit'&&t.id==='content') saveDraft();
   else if(S.view==='edit'&&t.closest&&t.closest('#songform')) saveDraft();
